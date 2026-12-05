@@ -1,0 +1,234 @@
+/* 
+   V8PRO ELITE ANIMATIONS 
+   Foco em Dashboard Neon e Performance Visual
+*/
+
+.hot-card, .stat-card, .financeiro-card {
+    transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275) !important;
+    position: relative !important;
+    overflow: hidden !important;
+}
+
+/* DASHBOARD - REVENUE (LARANJA) */
+.hot-revenue:hover, .financeiro-card.balance:hover {
+    transform: translateY(-12px) scale(1.03) !important;
+    border-color: #f97316 !important;
+    background: rgba(249, 115, 22, 0.12) !important;
+    box-shadow: 0 0 30px rgba(249, 115, 22, 0.5), 0 0 60px rgba(249, 115, 22, 0.2) !important;
+}
+
+/* DASHBOARD - TODAY (AZUL) */
+.hot-today:hover, .stat-card:not(.warning):not(.success):hover {
+    transform: translateY(-12px) scale(1.03) !important;
+    border-color: #3b82f6 !important;
+    background: rgba(59, 130, 246, 0.12) !important;
+    box-shadow: 0 0 30px rgba(59, 130, 246, 0.5), 0 0 60px rgba(59, 130, 246, 0.2) !important;
+}
+
+/* DASHBOARD - TICKET (ROXO) */
+.hot-ticket:hover {
+    transform: translateY(-12px) scale(1.03) !important;
+    border-color: #a855f7 !important;
+    background: rgba(168, 85, 247, 0.12) !important;
+    box-shadow: 0 0 30px rgba(168, 85, 247, 0.5), 0 0 60px rgba(168, 85, 247, 0.2) !important;
+}
+
+/* DASHBOARD - CONVERSION / FINANCEIRO ENTRIES (VERDE) */
+.hot-conversion:hover, .stat-card.success:hover, .financeiro-card.entries:hover {
+    transform: translateY(-12px) scale(1.03) !important;
+    border-color: #22c55e !important;
+    background: rgba(34, 197, 94, 0.12) !important;
+    box-shadow: 0 0 30px rgba(34, 197, 94, 0.5), 0 0 60px rgba(34, 197, 94, 0.2) !important;
+}
+
+/* EXITS / OVERDUE (VERMELHO) */
+.financeiro-card.exits:hover, .financeiro-card.alert-overdue:hover {
+    transform: translateY(-12px) scale(1.03) !important;
+    border-color: #ef4444 !important;
+    background: rgba(239, 68, 68, 0.12) !important;
+    box-shadow: 0 0 30px rgba(239, 68, 68, 0.5), 0 0 60px rgba(239, 68, 68, 0.2) !important;
+}
+
+/* WARNINGS / LOW STOCK (AMARELO/LARANJA) */
+.stat-card.warning:hover, .financeiro-card.alert-upcoming:hover {
+    transform: translateY(-12px) scale(1.03) !important;
+    border-color: #f59e0b !important;
+    background: rgba(245, 158, 11, 0.12) !important;
+    box-shadow: 0 0 30px rgba(245, 158, 11, 0.5), 0 0 60px rgba(245, 158, 11, 0.2) !important;
+}
+
+/* EFEITO DE BRILHO QUE ATRAVESSA O CARD */
+.hot-card::before, .stat-card::before, .financeiro-card::before {
+    content: '' !important;
+    position: absolute !important;
+    top: 0 !important; left: -100% !important;
+    width: 100% !important; height: 100% !important;
+    background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.1), transparent) !important;
+    transition: 0.5s !important;
+}
+
+.hot-card:hover::before, .stat-card:hover::before, .financeiro-card:hover::before {
+    left: 100% !important;
+}
+
+/* ANIMACAO DE ENTRADA */
+.dash-card-animate {
+    animation: eliteEntrance 0.8s cubic-bezier(0.2, 0.8, 0.2, 1) both !important;
+}
+
+@keyframes eliteEntrance {
+    from { opacity: 0; transform: translateY(30px); filter: blur(10px); }
+    to { opacity: 1; transform: translateY(0); filter: blur(0); }
+}
+
+/* =============================================
+   V8PRO PREMIUM FEEL — pacote 05/12/2026
+   Mesma identidade (Dark Navy + Laranja/Âmbar),
+   só com vida: luz que segue o mouse, transições
+   suaves de tela, botões com resposta ao toque e
+   números do dashboard que contam até o valor.
+   Tudo respeita "reduzir movimento" do sistema.
+   ============================================= */
+
+/* Luz suave que acompanha o mouse (só em desktop) */
+#v8-cursor-glow {
+    position: fixed;
+    width: 340px;
+    height: 340px;
+    border-radius: 50%;
+    pointer-events: none;
+    z-index: 1;
+    background: radial-gradient(circle, rgba(249, 115, 22, 0.10) 0%, rgba(249, 115, 22, 0.04) 40%, transparent 70%);
+    transform: translate(-50%, -50%);
+    transition: opacity 0.4s ease;
+    opacity: 0;
+}
+@media (hover: none), (pointer: coarse) {
+    #v8-cursor-glow { display: none; }
+}
+
+/* Troca de tela: entra suave, sem piscar */
+.page {
+    animation: none;
+}
+.page.active {
+    animation: v8PageIn 0.45s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+@keyframes v8PageIn {
+    from { opacity: 0; transform: translateY(14px); }
+    to { opacity: 1; transform: translateY(0); }
+}
+
+/* Botões: resposta ao toque + foco visível */
+button, .btn {
+    transition: transform 0.15s ease, box-shadow 0.2s ease, background-color 0.2s ease, border-color 0.2s ease !important;
+}
+button:active, .btn:active {
+    transform: scale(0.96) !important;
+}
+button:focus-visible, .btn:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible {
+    outline: 2px solid rgba(249, 115, 22, 0.7) !important;
+    outline-offset: 2px;
+}
+
+/* Campos: brilho laranja ao focar */
+input:focus, select:focus, textarea:focus {
+    border-color: var(--border-focus) !important;
+    box-shadow: 0 0 0 3px rgba(249, 115, 22, 0.15) !important;
+}
+
+/* Modais: abrem com zoom suave */
+.modal {
+    animation: v8ModalIn 0.25s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+@keyframes v8ModalIn {
+    from { opacity: 0; transform: scale(0.96) translateY(8px); }
+    to { opacity: 1; transform: scale(1) translateY(0); }
+}
+
+/* Toasts: entram deslizando */
+.toast {
+    animation: v8ToastIn 0.35s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+@keyframes v8ToastIn {
+    from { opacity: 0; transform: translateX(30px); }
+    to { opacity: 1; transform: translateX(0); }
+}
+
+/* Menu lateral: indicador desliza para o item ativo */
+.nav-btn {
+    transition: background-color 0.2s ease, color 0.2s ease, transform 0.15s ease, border-color 0.2s ease !important;
+}
+.nav-btn:hover {
+    transform: translateX(3px);
+}
+.nav-btn.active {
+    box-shadow: inset 3px 0 0 var(--accent);
+}
+
+/* Barras do pipeline: preenchem animadas */
+.pipe-fill, [id^="pipe-fill"] {
+    transition: width 0.8s cubic-bezier(0.2, 0.8, 0.2, 1) !important;
+}
+
+/* Respeitar quem pede menos movimento */
+@media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        transition-duration: 0.01ms !important;
+    }
+    #v8-cursor-glow { display: none; }
+}
+
+/* =============================================
+   CARDS VIVOS — pacote 05/12/2026 (v5.2.1)
+   O card inclina seguindo o mouse e um brilho
+   laranja acompanha o cursor por cima dele.
+   Entrada em cascata: um card depois do outro.
+   ============================================= */
+
+/* Base para o efeito 3D + brilho do cursor */
+.hot-card, .stat-card, .financeiro-card {
+    transform-style: preserve-3d !important;
+    will-change: transform !important;
+}
+
+/* Brilho que segue o mouse dentro do card */
+.hot-card::after, .stat-card::after, .financeiro-card::after {
+    content: '' !important;
+    position: absolute !important;
+    inset: 0 !important;
+    border-radius: inherit !important;
+    background: radial-gradient(220px circle at var(--mx, 50%) var(--my, 50%), rgba(249, 115, 22, 0.18), transparent 65%) !important;
+    opacity: 0 !important;
+    transition: opacity 0.3s ease !important;
+    pointer-events: none !important;
+}
+.hot-card:hover::after, .stat-card:hover::after, .financeiro-card:hover::after {
+    opacity: 1 !important;
+}
+
+/* Entrada em cascata no dashboard */
+.dash-card-animate:nth-child(1) { animation-delay: 0s !important; }
+.dash-card-animate:nth-child(2) { animation-delay: 0.08s !important; }
+.dash-card-animate:nth-child(3) { animation-delay: 0.16s !important; }
+.dash-card-animate:nth-child(4) { animation-delay: 0.24s !important; }
+.dash-card-animate:nth-child(5) { animation-delay: 0.32s !important; }
+.dash-card-animate:nth-child(6) { animation-delay: 0.40s !important; }
+
+/* Respiro suave no card principal (faturamento) */
+.hot-revenue {
+    animation: v8Respirar 4s ease-in-out infinite !important;
+}
+@keyframes v8Respirar {
+    0%, 100% { box-shadow: 0 0 0 rgba(249, 115, 22, 0); }
+    50% { box-shadow: 0 0 24px rgba(249, 115, 22, 0.25); }
+}
+@media (prefers-reduced-motion: reduce) {
+    .hot-revenue { animation: none !important; }
+}
+
+/* Inclinação 3D compõe com o hover: o giro vem das variáveis --rx/--ry */
+.hot-card:hover, .stat-card:hover, .financeiro-card:hover {
+    transform: perspective(700px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg)) translateY(-12px) scale(1.03) !important;
+}

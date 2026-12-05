@@ -1,0 +1,2084 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>V8PRO GESTÃO — Inteligência e Performance para Oficinas</title>
+    <meta name="description" content="Plataforma profissional para Gestão de Orçamentos em oficinas mecânicas.">
+    
+    <!-- PWA Configs -->
+    <link rel="manifest" href="manifest.json">
+    <meta name="theme-color" content="#f97316">
+    <link rel="icon" type="image/png" href="icon-192.png">
+    <!-- Instalar como aplicativo (iPhone abre em tela cheia, sem barra do navegador) -->
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="V8PRO">
+    <link rel="apple-touch-icon" href="apple-touch-icon.png">
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap"
+        rel="stylesheet">
+    <link rel="stylesheet" href="styles.css?v=23">
+    <link rel="stylesheet" href="nitro_dash.css">
+    <link rel="stylesheet" href="v8_elite_animations.css">
+    <!-- Importmap do SDK MODULAR do Firebase (Fase 2 — sem Cloud Function).
+         O Firestore do projeto vive no database NOMEADO `orcamentooficina`,
+         que o SDK compat não alcança: só o modular tem
+         getFirestore(app, 'orcamentooficina'). O Auth continua compat. -->
+    <script type="importmap">
+    {
+        "imports": {
+            "firebase/app": "https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js",
+            "firebase/auth": "https://www.gstatic.com/firebasejs/10.7.1/firebase-auth.js",
+            "firebase/firestore": "https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js"
+        }
+    }
+    </script>
+    <script defer src="https://cdn.jsdelivr.net/npm/apexcharts"></script>
+    <script defer src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
+    <style>
+        /* MODAL IA PRICING GLASS (RESTAURAÇÃO) */
+        #modal-ia-precos .modal-content {
+            background: rgba(15, 23, 42, 0.98);
+            border: 1px solid rgba(249, 115, 22, 0.4);
+            box-shadow: 0 0 50px rgba(0, 0, 0, 0.8), 0 0 20px rgba(249, 115, 22, 0.2);
+            max-width: 450px;
+        }
+
+        .ia-media-valor {
+            font-size: 2.5em;
+            font-weight: 800;
+            color: #f97316;
+            text-shadow: 0 0 15px rgba(249, 115, 22, 0.5);
+            margin: 10px 0;
+        }
+
+        .ia-slider-container {
+            background: rgba(255, 255, 255, 0.03);
+            padding: 24px;
+            border-radius: 16px;
+            margin: 20px 0;
+            border: 1px solid rgba(255,255,255,0.05);
+        }
+
+        .ia-slider {
+            width: 100%;
+            height: 8px;
+            background: #1e293b;
+            border-radius: 10px;
+            outline: none;
+            -webkit-appearance: none;
+            margin: 20px 0;
+        }
+
+        .ia-slider::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            width: 24px;
+            height: 24px;
+            background: #f97316;
+            border: 3px solid #fff;
+            border-radius: 50%;
+            cursor: pointer;
+            box-shadow: 0 0 15px rgba(249, 115, 22, 0.8);
+            transition: 0.2s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+
+        .ia-slider::-webkit-slider-thumb:hover {
+            transform: scale(1.3);
+        }
+
+        .ia-info-row {
+            display: flex;
+            justify-content: space-between;
+            font-size: 0.9em;
+            color: #94a3b8;
+            font-weight: 500;
+        }
+
+        .ia-final-box {
+            background: rgba(16, 185, 129, 0.05);
+            border: 1px solid rgba(16, 185, 129, 0.2);
+            padding: 20px;
+            border-radius: 16px;
+            margin-top: 15px;
+            text-align: center;
+        }
+
+        .ia-final-label {
+            display: block;
+            font-size: 0.75em;
+            font-weight: 700;
+            color: #64748b;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            margin-bottom: 8px;
+        }
+
+        .ia-final-price {
+            font-size: 2.2em;
+            font-weight: 800;
+            color: #10b981;
+            text-shadow: 0 0 10px rgba(16, 185, 129, 0.3);
+        }
+
+        .ia-fallback-group {
+            background: rgba(255, 255, 255, 0.02);
+            padding: 12px 18px;
+            border-radius: 12px;
+            margin-top: 20px;
+            border: 1px dashed rgba(255, 255, 255, 0.1);
+        }
+    </style>
+</head>
+
+<body class="auth-required">
+
+    <!-- OVERLAY DE AUTENTICAÇÃO -->
+    <div id="auth-overlay" class="auth-overlay" style="display: none;">
+
+        <!-- Engrenagens girando no fundo -->
+        <div class="auth-gear auth-gear-1">
+            <svg width="420" height="420" viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
+                <path
+                    d="M43.3 3.8l-3 10.5a36 36 0 0 0-8.6 3.6L22 13.4l-9.4 9.4 4.5 9.7A36 36 0 0 0 13.5 41L3 44l0 13.3 10.5 3a36 36 0 0 0 3.6 8.6L12.6 78l9.4 9.4 9.7-4.5a36 36 0 0 0 8.6 3.6L43 97l13.3 0 3-10.5a36 36 0 0 0 8.6-3.6l9.7 4.5 9.4-9.4-4.5-9.7a36 36 0 0 0 3.6-8.6L97 56.7V43.3l-10.5-3a36 36 0 0 0-3.6-8.6l4.5-9.7-9.4-9.4-9.7 4.5a36 36 0 0 0-8.6-3.6L56.7 3zM50 32a18 18 0 1 1 0 36 18 18 0 0 1 0-36z" />
+            </svg>
+        </div>
+        <div class="auth-gear auth-gear-2">
+            <svg width="300" height="300" viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
+                <path
+                    d="M43.3 3.8l-3 10.5a36 36 0 0 0-8.6 3.6L22 13.4l-9.4 9.4 4.5 9.7A36 36 0 0 0 13.5 41L3 44l0 13.3 10.5 3a36 36 0 0 0 3.6 8.6L12.6 78l9.4 9.4 9.7-4.5a36 36 0 0 0 8.6 3.6L43 97l13.3 0 3-10.5a36 36 0 0 0 8.6-3.6l9.7 4.5 9.4-9.4-4.5-9.7a36 36 0 0 0 3.6-8.6L97 56.7V43.3l-10.5-3a36 36 0 0 0-3.6-8.6l4.5-9.7-9.4-9.4-9.7 4.5a36 36 0 0 0-8.6-3.6L56.7 3zM50 32a18 18 0 1 1 0 36 18 18 0 0 1 0-36z" />
+            </svg>
+        </div>
+        <div class="auth-gear auth-gear-3">
+            <svg width="170" height="170" viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
+                <path
+                    d="M43.3 3.8l-3 10.5a36 36 0 0 0-8.6 3.6L22 13.4l-9.4 9.4 4.5 9.7A36 36 0 0 0 13.5 41L3 44l0 13.3 10.5 3a36 36 0 0 0 3.6 8.6L12.6 78l9.4 9.4 9.7-4.5a36 36 0 0 0 8.6 3.6L43 97l13.3 0 3-10.5a36 36 0 0 0 8.6-3.6l9.7 4.5 9.4-9.4-4.5-9.7a36 36 0 0 0 3.6-8.6L97 56.7V43.3l-10.5-3a36 36 0 0 0-3.6-8.6l4.5-9.7-9.4-9.4-9.7 4.5a36 36 0 0 0-8.6-3.6L56.7 3zM50 32a18 18 0 1 1 0 36 18 18 0 0 1 0-36z" />
+            </svg>
+        </div>
+
+        <!-- Bolhas flutuantes -->
+        <div class="auth-bubbles">
+            <div class="auth-bubble"></div>
+            <div class="auth-bubble"></div>
+            <div class="auth-bubble"></div>
+            <div class="auth-bubble"></div>
+            <div class="auth-bubble"></div>
+            <div class="auth-bubble"></div>
+            <div class="auth-bubble"></div>
+            <div class="auth-bubble"></div>
+        </div>
+
+        <!-- Card de Login -->
+        <div class="auth-card">
+            <div class="auth-header">
+                <div class="auth-logo-wrapper" style="text-align: center; margin-bottom: 25px;">
+                    <img src="login_logo.png" alt="V8PRO GESTÃO"
+                        style="width: 340px; height: auto; max-width: 100%; display: block; margin: 0 auto;">
+                </div>
+                <!-- <h1 id="auth-title">Bem-vindo ao MechDesk</h1> -->
+                <p id="auth-subtitle">Sua Oficina em Alta Performance</p>
+            </div>
+
+            <form id="login-form">
+                <div class="form-group">
+                    <label>E-mail</label>
+                    <input type="email" id="login-email" required placeholder="seu@email.com">
+                </div>
+                <div class="form-group">
+                    <label>Senha</label>
+                    <input type="password" id="login-password" required placeholder="••••••••">
+                    <div class="auth-extra-links">
+                        <a href="#" id="btn-forgot-password">Esqueci minha senha</a>
+                    </div>
+                </div>
+                <button type="submit" class="btn-primary btn-block" data-original-text="Entrar">Entrar</button>
+            </form>
+
+            <!-- O formulário de cadastro foi removido para fluxo manual via WhatsApp -->
+            <div id="signup-redirect" style="display: none; text-align: center; padding: 20px 0;">
+                <p style="color: var(--text-secondary); margin-bottom: 20px;">Para garantir a segurança e exclusividade, o acesso ao <b>V8PRO GESTÃO</b> é liberado manualmente pelo administrador.</p>
+                <a href="https://wa.me/5512992042886?text=Olá!%20Quero%20solicitar%20minha%20chave%20de%20acesso%20para%20o%20V8PRO%20GESTÃO." 
+                   target="_blank" 
+                   class="btn-primary btn-block" 
+                   style="text-decoration: none; display: flex; align-items: center; justify-content: center; gap: 10px; background: #25D366; box-shadow: 0 4px 15px rgba(37, 211, 102, 0.3);">
+                   <span>💬 Solicitar Acesso via WhatsApp</span>
+                </a>
+            </div>
+
+            <!-- Modal de Troca de Senha Obrigatória -->
+            <div id="password-reset-modal" style="display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.8); backdrop-filter: blur(15px); z-index: 2000; align-items: center; justify-content: center; padding: 20px;">
+                <div class="auth-card" style="box-shadow: 0 0 50px rgba(249, 115, 22, 0.2); border: 1px solid rgba(249, 115, 22, 0.3);">
+                    <div class="auth-header">
+                        <div class="brand-icon" style="background: var(--accent-grad); width: 60px; height: 60px; margin: 0 auto 15px; border-radius: 15px; display: flex; align-items: center; justify-content: center; font-size: 1.5em; box-shadow: 0 0 20px rgba(249, 115, 22, 0.4);">🔒</div>
+                        <h2 style="color: white; margin-bottom: 10px;">Segurança Primeiro</h2>
+                        <p style="color: var(--text-secondary); font-size: 0.9em;">Este é seu primeiro acesso. Para sua segurança, escolha uma nova senha pessoal definitiva.</p>
+                    </div>
+                    <form id="force-reset-form">
+                        <div class="form-group">
+                            <label>Nova Senha</label>
+                            <input type="password" id="new-password" required placeholder="Mínimo 8 caracteres" style="background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.1); border-radius: 8px; padding: 12px; color: white; width: 100%;">
+                        </div>
+                        <div class="form-group">
+                            <label>Confirme a Nova Senha</label>
+                            <input type="password" id="confirm-new-password" required placeholder="Repita a nova senha" style="background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.1); border-radius: 8px; padding: 12px; color: white; width: 100%;">
+                        </div>
+                        <button type="submit" class="btn-primary btn-block" style="margin-top: 10px;">✅ Salvar e Acessar Sistema</button>
+                    </form>
+                </div>
+            </div>
+
+            <div class="auth-footer">
+                <p id="toggle-auth-text">Não tem uma conta? <a href="#" id="btn-show-signup">Cadastre sua Oficina</a>
+                </p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Firebase App (the core Firebase SDK) is always required and must be listed first -->
+    <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-auth-compat.js"></script>
+    <!-- Fase 2: Firestore direto no navegador (SDK modular, database `orcamentooficina`).
+         Expõe window.V8FS para o script.js. Não usa Cloud Function. -->
+    <script type="module" src="firestore-v2.js"></script>
+
+    <!-- SIDEBAR / HEADER -->
+    <div class="app-layout">
+
+        <!-- Sidebar -->
+        <aside class="sidebar">
+            <div class="sidebar-brand">
+                <div class="brand-icon" id="sidebar-logo-icon">🔧</div>
+                <div class="brand-text">
+                    <span class="brand-name" id="sidebar-name">MechDesk</span>
+                    <span class="brand-tagline" id="sidebar-tagline">Oficina Mecânica</span>
+                </div>
+            </div>
+
+            <div style="padding: 0 16px 8px 16px;">
+                <button onclick="resetarModoCriacao(true)" class="btn-primary btn-block"
+                    style="font-size: 0.82em; padding: 8px; box-shadow: 0 4px 12px rgba(99, 102, 241, 0.2);">
+                    ➕ Novo Orçamento
+                </button>
+            </div>
+
+            <nav class="sidebar-nav">
+                <button class="nav-btn" data-tab="orcamento">
+                    <span class="nav-icon">📝</span>
+                    <span class="nav-label">Criar Orçamento</span>
+                </button>
+                <button class="nav-btn" data-tab="historico">
+                    <span class="nav-icon">📋</span>
+                    <span class="nav-label">Orçamentos</span>
+                </button>
+                <button class="nav-btn" data-tab="ordemServiços">
+                    <span class="nav-icon">🚗</span>
+                    <span class="nav-label">Ordem Serviço</span>
+                </button>
+                <button class="nav-btn" data-tab="abaHistorico">
+                    <span class="nav-icon">🗄️</span>
+                    <span class="nav-label">Histórico</span>
+                </button>
+                <button class="nav-btn" data-tab="notificacoes">
+                    <span class="nav-icon">🔔</span>
+                    <span class="nav-label">Notificações</span>
+                    <span id="badge-notificacoes" class="nav-badge" style="display: none;">0</span>
+                </button>
+                <button class="nav-btn" data-tab="estoque">
+                    <span class="nav-icon">📦</span>
+                    <span class="nav-label">Estoque</span>
+                </button>
+                <button class="nav-btn" data-tab="financeiro">
+                    <span class="nav-icon">💰</span>
+                    <span class="nav-label">Financeiro</span>
+                </button>
+                <button class="nav-btn active" data-tab="dashboard">
+                    <span class="nav-icon">📊</span>
+                    <span class="nav-label">Dashboard BI</span>
+                </button>
+                <button class="nav-btn" data-tab="configuracoes">
+                    <span class="nav-icon">⚙️</span>
+                    <span class="nav-label">Configurações</span>
+                </button>
+            </nav>
+
+            <!-- Menu Admin (Oculto por padrão) -->
+            <div id="admin-menu-section" style="display: none; padding-top: 10px; margin-top: 6px;">
+                <p style="font-size: 0.7em; color: var(--text-secondary); text-transform: uppercase; margin-bottom: 10px; padding: 0 20px; letter-spacing: 1px;">Gestão SaaS</p>
+                <button class="nav-btn" id="btn-admin-panel" style="color: #fbbf24;">
+                    <span class="nav-icon">👑</span>
+                    <span class="nav-label">Painel Admin</span>
+                </button>
+            </div>
+
+            <div class="sidebar-footer">
+                <div class="user-info">
+                    <div class="status-dot"></div>
+                    <span id="user-display-email">Carregando...</span>
+                </div>
+
+                <button type="button" class="btn-instalar-app" onclick="instalarApp()" title="Instalar o V8PRO como aplicativo" style="display: none;">📲 Instalar aplicativo</button>
+                <button onclick="logout()" class="btn-logout" title="Sair do Sistema">🚪 Sair</button>
+            </div>
+        </aside>
+
+        <!-- Main Content -->
+        <main class="main-content">
+
+            <!-- PAGE: Dashboard — Centro de Operações -->
+            <div id="dashboard" class="page">
+                <!-- HEADER COM SAUDAÇÃO DINÂMICA + RELÓGIO -->
+                <div class="dash-header">
+                    <div class="dash-greeting">
+                        <h1 id="dash-saudacao">Boa noite</h1>
+                        <p class="dash-subtitle">Aqui está o resumo da sua oficina hoje</p>
+                    </div>
+                    <div class="dash-header-right">
+                        <div class="dash-date" id="dash-date-display">--</div>
+                        <div class="dash-clock-live" id="dash-real-time-clock">--:--:--</div>
+                    </div>
+                </div>
+
+                <!-- FAIXA DE MÉTRICAS RÁPIDAS (HOT NUMBERS) -->
+                <div class="dash-hot-numbers">
+                    <div class="hot-card hot-revenue dash-card-animate hover-lift">
+                        <div class="hot-icon">💰</div>
+                        <div class="hot-info">
+                            <span class="hot-label">Faturamento do Mês</span>
+                            <span class="hot-value" id="kpi-receita-mes">R$ 0,00</span>
+                        </div>
+                    </div>
+                    <div class="hot-card hot-today dash-card-animate hover-lift">
+                        <div class="hot-icon">📅</div>
+                        <div class="hot-info">
+                            <span class="hot-label">Receita Hoje</span>
+                            <span class="hot-value" id="kpi-receita-hoje">R$ 0,00</span>
+                        </div>
+                    </div>
+                    <div class="hot-card hot-ticket dash-card-animate hover-lift">
+                        <div class="hot-icon">🎫</div>
+                        <div class="hot-info">
+                            <span class="hot-label">Ticket Médio</span>
+                            <span class="hot-value" id="kpi-ticket-medio">R$ 0,00</span>
+                        </div>
+                    </div>
+                    <div class="hot-card hot-conversion">
+                        <div class="hot-icon">📊</div>
+                        <div class="hot-info">
+                            <span class="hot-label">Taxa de Conversão</span>
+                            <span class="hot-value" id="kpi-taxa-conversao">0%</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- PIPELINE DE SERVIÇOS (VISUAL KANBAN-LIVE) -->
+                <div class="dash-section-title">
+                    <span class="dash-section-icon">🔧</span>
+                    <h2>Pipeline de Serviços</h2>
+                    <span class="dash-section-hint">Visão em tempo real do fluxo da oficina</span>
+                </div>
+                <div class="dash-pipeline">
+                    <div class="pipeline-stage stage-pending" onclick="document.querySelector('[data-tab=historico]').click()">
+                        <div class="pipeline-count" id="pipe-pendentes">0</div>
+                        <div class="pipeline-label">Aguardando Aprovação</div>
+                        <div class="pipeline-bar"><div class="pipeline-fill" id="pipe-fill-pendentes"></div></div>
+                    </div>
+                    <div class="pipeline-arrow">→</div>
+                    <div class="pipeline-stage stage-execution" onclick="document.querySelector('[data-tab=ordemServiços]').click()">
+                        <div class="pipeline-count" id="pipe-execucao">0</div>
+                        <div class="pipeline-label">Em Execução</div>
+                        <div class="pipeline-bar"><div class="pipeline-fill" id="pipe-fill-execucao"></div></div>
+                    </div>
+                    <div class="pipeline-arrow">→</div>
+                    <div class="pipeline-stage stage-waiting" onclick="document.querySelector('[data-tab=ordemServiços]').click()">
+                        <div class="pipeline-count" id="pipe-aguardando">0</div>
+                        <div class="pipeline-label">Aguardando Peças</div>
+                        <div class="pipeline-bar"><div class="pipeline-fill" id="pipe-fill-aguardando"></div></div>
+                    </div>
+                    <div class="pipeline-arrow">→</div>
+                    <div class="pipeline-stage stage-done">
+                        <div class="pipeline-count" id="pipe-entregues">0</div>
+                        <div class="pipeline-label">Entregues (mês)</div>
+                        <div class="pipeline-bar"><div class="pipeline-fill" id="pipe-fill-entregues"></div></div>
+                    </div>
+                </div>
+
+                <!-- GRID PRINCIPAL: 2 COLUNAS -->
+                <div class="dash-main-grid">
+                    <!-- COLUNA ESQUERDA -->
+                    <div class="dash-col-left">
+                        <div class="dash-card">
+                            <div class="dash-card-header">
+                                <h3>📊 Performance de Faturamento (7 dias)</h3>
+                            </div>
+                            <div id="chart-financeiro-v8" style="min-height: 350px;"></div>
+                        </div>
+                        
+                        <div class="dash-card" style="margin-top: 24px;">
+                            <div class="dash-card-header">
+                                <h3>🚘 Pátio: Veículos em Atendimento</h3>
+                                <span class="dash-badge" id="dash-count-veiculos" style="background: var(--accent); color: #000; padding: 2px 10px; border-radius: 20px; font-weight: 800; font-size: 0.8em;">0</span>
+                            </div>
+                            <div id="dash-veiculos-oficina" class="dash-veiculos-lista">
+                                <div class="dash-empty-mini">Nenhum veículo em serviço no momento</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- COLUNA DIREITA -->
+                    <div class="dash-col-right" style="display: flex; flex-direction: column; gap: 24px;">
+                        <div class="dash-card dash-card-alerts dash-card-animate hover-lift" style="border-left: 4px solid var(--danger); background: linear-gradient(to right, rgba(239, 68, 68, 0.05), transparent);">
+                            <div class="dash-card-header">
+                                <h3 style="color: var(--danger);">⚡ Radar de Alertas</h3>
+                            </div>
+                            <div id="dash-alertas-container" class="dash-alertas-lista">
+                                <div class="dash-empty-mini">✅ Tudo em ordem!</div>
+                            </div>
+                        </div>
+
+                        <div class="dash-card dash-card-animate hover-lift">
+                            <div class="dash-card-header">
+                                <h3>📋 Atividade Recente</h3>
+                            </div>
+                            <div id="dash-atividade-recente" class="dash-atividade-lista">
+                                <div class="dash-empty-mini">Sem atividade recente</div>
+                            </div>
+                        </div>
+
+                        <div class="dash-card dash-card-animate hover-lift" style="background: linear-gradient(135deg, rgba(255,255,255,0.02), transparent);">
+                            <div class="dash-card-header">
+                                <h3>🏆 Top 5 Serviços</h3>
+                            </div>
+                            <div id="dash-top-servicos" class="dash-top-lista">
+                                <div class="dash-empty-mini">Gere orçamentos para ver o ranking</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- PAGE: Notificações -->
+            <div id="notificacoes" class="page">
+                <div class="page-header">
+                    <div>
+                        <h1 class="page-title">Central de Notificações 🔔</h1>
+                        <p class="page-subtitle">Alertas inteligentes de estoque, financeiro e fidelização</p>
+                    </div>
+                </div>
+
+                <div class="notificacoes-container" id="container-notificacoes">
+                    <!-- Notificações serão injetadas aqui -->
+                </div>
+            </div>
+
+            <!-- PAGE: Consultar Veículo -->
+            <div id="consulta" class="page active">
+                <div class="page-header">
+                    <div>
+                        <h1 class="page-title">Consultar Veículo</h1>
+                        <p class="page-subtitle">Busque pela placa para identificar o veículo do cliente</p>
+                    </div>
+                </div>
+
+                <!-- Busca por placa -->
+                <div class="card">
+                    <div class="card-header">
+                        <span class="card-icon">🔎</span>
+                        <h2 class="card-title">Pesquisar por Placa</h2>
+                    </div>
+                    <div class="search-row">
+                        <div class="plate-input-wrapper">
+                            <input type="text" id="placa" placeholder="ABC-1234" maxlength="8" class="plate-input"
+                                style="text-transform:uppercase;"
+                                onkeydown="if(event.key==='Enter') consultarVeiculo()">
+                        </div>
+                        <button onclick="consultarVeiculo()" class="btn-primary btn-search">
+                            <span>Consultar</span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Resultado da consulta -->
+                <div id="resultado-veiculo" class="card result-card" style="display:none;">
+                    <div class="card-header">
+                        <span class="card-icon">🚗</span>
+                        <h2 class="card-title">Informações do Veículo</h2>
+                        <div id="badge-fonte" class="badge-fonte"></div>
+                    </div>
+                    <div class="veiculo-grid">
+                        <div class="info-chip"><span class="chip-label">Placa</span><span class="chip-value"
+                                id="info-placa"></span></div>
+                        <div class="info-chip"><span class="chip-label">Marca</span><span class="chip-value"
+                                id="info-marca"></span></div>
+                        <div class="info-chip"><span class="chip-label">Modelo</span><span class="chip-value"
+                                id="info-modelo"></span></div>
+                        <div class="info-chip"><span class="chip-label">Ano</span><span class="chip-value"
+                                id="info-ano"></span></div>
+                        <div class="info-chip"><span class="chip-label">Motor</span><span class="chip-value"
+                                id="info-motor"></span></div>
+                        <div class="info-chip"><span class="chip-label">Cor</span><span class="chip-value"
+                                id="info-cor"></span></div>
+                    </div>
+                    <button onclick="selecionarParaOrcamento()" class="btn-success btn-block">
+                        ✅ Usar este veículo no Orçamento
+                    </button>
+                </div>
+
+                <!-- Erro -->
+                <div id="erro-veiculo" class="alert-error" style="display:none;"></div>
+
+                <!-- Cadastro manual -->
+                <div class="card">
+                    <div class="card-header">
+                        <span class="card-icon">➕</span>
+                        <h2 class="card-title">Registrar Veículo Manualmente</h2>
+                    </div>
+                    <div class="tip-box">
+                        💡 <strong>Dica:</strong> Quando a placa não for encontrada, preencha os dados abaixo para
+                        cadastrá-la no banco local.
+                    </div>
+                    <form id="form-registro-veiculo" onsubmit="registrarVeiculo(event)">
+                        <div class="form-grid">
+                            <div class="form-group">
+                                <label for="nova-placa">Placa</label>
+                                <input type="text" id="nova-placa" required maxlength="8" placeholder="Ex: ABC1234"
+                                    style="text-transform:uppercase;">
+                            </div>
+                            <div class="form-group">
+                                <label for="nova-marca">Montadora</label>
+                                <select id="nova-marca" required onchange="atualizarModelos(); verificarOutraMarca();">
+                                    <option value="" disabled selected>Selecione a marca...</option>
+                                </select>
+                            </div>
+                            <div class="form-group">
+                                <label for="novo-modelo">Modelo</label>
+                                <select id="novo-modelo" required onchange="verificarOutroModelo()">
+                                    <option value="" disabled selected>Selecione a marca primeiro...</option>
+                                </select>
+                            </div>
+                            <div class="form-group">
+                                <label for="novo-ano">Ano</label>
+                                <select id="novo-ano" required>
+                                    <option value="" disabled selected>Selecione...</option>
+                                </select>
+                            </div>
+                            <div class="form-group">
+                                <label for="novo-motor">Motorização</label>
+                                <select id="novo-motor" required>
+                                    <option value="" disabled selected>Selecione o motor...</option>
+                                    <option value="1.0">1.0</option>
+                                    <option value="1.2">1.2</option>
+                                    <option value="1.3">1.3</option>
+                                    <option value="1.4">1.4</option>
+                                    <option value="1.5">1.5</option>
+                                    <option value="1.6">1.6</option>
+                                    <option value="1.8">1.8</option>
+                                    <option value="2.0">2.0</option>
+                                    <option value="2.2">2.2</option>
+                                    <option value="2.4">2.4</option>
+                                    <option value="2.8">2.8</option>
+                                    <option value="3.0">3.0</option>
+                                    <option value="3.2">3.2</option>
+                                    <option value="3.3">3.3</option>
+                                    <option value="Outro">Outro</option>
+                                </select>
+                            </div>
+                            <div class="form-group">
+                                <label for="nova-cor">Cor (opcional)</label>
+                                <input type="text" id="nova-cor" placeholder="Ex: Preto Metálico">
+                            </div>
+                        </div>
+                        <button type="submit" class="btn-primary">💾 Registrar Veículo</button>
+                    </form>
+                </div>
+            </div>
+
+            <div id="orcamento" class="page">
+                <div class="page-header">
+                    <div>
+                        <h1 class="page-title" id="orcamento-titulo">Criar Orçamento</h1>
+                        <p class="page-subtitle">Selecione o veículo, escolha os itens e gere o Orçamento</p>
+                    </div>
+                </div>
+
+
+                <!-- Busca de placa -->
+                <div class="card">
+                    <div class="card-header">
+                        <span class="card-icon">🔍</span>
+                        <h2 class="card-title">Buscar Veículo</h2>
+                    </div>
+                    <div class="search-row">
+                        <div class="plate-input-wrapper">
+                            <input type="text" id="placa-orcamento-busca" placeholder="ABC-1234" maxlength="8"
+                                class="plate-input" style="text-transform:uppercase;"
+                                onkeydown="if(event.key==='Enter') buscarVeiculoParaOrcamento()">
+                        </div>
+                        <button type="button" id="btn-buscar-placa" onclick="buscarVeiculoParaOrcamento()" class="btn-primary btn-search">Buscar</button>
+                    </div>
+                    <div style="margin-top: 10px; display: flex; justify-content: flex-end;">
+                        <button type="button" onclick="abrirModalVeiculoManual()" class="btn-text" style="font-size: 0.8em; color: var(--accent); background: none; border: none; cursor: pointer; text-decoration: underline;">
+                            Não encontrou a placa? Cadastrar veículo manualmente
+                        </button>
+                    </div>
+                    <p id="busca-orcamento-erro" class="alert-inline" style="display:none;"></p>
+                </div>
+
+                <!-- Veículo selecionado -->
+                <div class="card vehicle-selected-card" id="veiculo-selecionado" style="display:none;">
+                    <div class="vehicle-selected-inner">
+                        <div class="vehicle-badge">🚗</div>
+                        <div class="vehicle-details">
+                            <span class="vehicle-label">Veículo em Orçamento</span>
+                            <div class="vehicle-info-row">
+                                <span class="vehicle-plate" id="orcamento-placa"></span>
+                                <span class="vehicle-name" id="orcamento-modelo"></span>
+                            </div>
+                        </div>
+                        <div class="vehicle-check">✓</div>
+                    </div>
+                </div>
+
+                <!-- Dados do Cliente -->
+                <div class="card">
+                    <div class="card-header">
+                        <span class="card-icon">👤</span>
+                        <h2 class="card-title">Dados do Cliente</h2>
+                    </div>
+                    <div class="form-grid">
+                        <div class="form-group">
+                            <label for="cliente-nome">Nome do Cliente</label>
+                            <input type="text" id="cliente-nome" placeholder="Ex: João Silva">
+                        </div>
+                        <div class="form-group">
+                            <label for="cliente-telefone">Telefone / WhatsApp</label>
+                            <input type="text" id="cliente-telefone" placeholder="Ex: 11999998888">
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Catálogo de Serviços -->
+                <div class="card">
+                    <div class="card-header">
+                        <span class="card-icon">🛠️</span>
+                        <h2 class="card-title">Catálogo de Itens</h2>
+                        <span class="card-hint">Selecione quantidade e preço, depois adicione ao carrinho</span>
+                    </div>
+                    <div id="lista-catalogo-header" class="catalogo-header-filtros">
+                        <div class="search-box">
+                            <span class="search-icon">🔍</span>
+                            <input type="text" id="busca-catalogo" placeholder="Buscar Serviço (ex: amortecedor)..." oninput="renderizarCatalogo()">
+                        </div>
+                    </div>
+                    <div id="lista-catalogo"></div>
+
+                    <div class="new-service-box" style="margin-top: 20px; border-top: 1px solid rgba(255,255,255,0.05); padding-top: 20px;">
+                        <h4 class="new-service-title">➕ Novo Serviço Personalizado</h4>
+                        <div class="search-row">
+                            <input type="text" id="novo-item-nome" placeholder="Ex: Alinhamento e Balanceamento" class="flex-input">
+                            <button type="button" onclick="criarItemCatalogo()" class="btn-secondary">Criar</button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Observações -->
+                <div class="card">
+                    <div class="card-header">
+                        <span class="card-icon">📝</span>
+                        <h2 class="card-title">Observações do Mecânico</h2>
+                    </div>
+                    <textarea id="descricao-orcamento" rows="3" placeholder="Ex: Cliente relatou barulho no freio traseiro. Verificar também pastilhas..."></textarea>
+                </div>
+
+                <!-- Ação Principal: Gerar Orçamento -->
+                <div style="margin-top: 24px; padding-bottom: 24px;">
+                    <button onclick="criarOrcamento()" class="btn-gerar" style="font-size: 1.1em; padding: 18px;">
+                        📄 Gerar Orçamento
+                    </button>
+                </div>
+            </div>
+
+            <!-- PAGE: Estoque -->
+            <div id="estoque" class="page">
+                <div class="page-header">
+                    <div>
+                        <h1 class="page-title">Gestão de Estoque</h1>
+                        <p class="page-subtitle">Controle de peças, lubrificantes e materiais</p>
+                    </div>
+                    <button class="btn-primary" onclick="abrirModalEstoque()">
+                        <span>➕ Novo Item</span>
+                    </button>
+                </div>
+
+                <!-- Dashboard de estoque -->
+                <div class="stats-grid">
+                    <div class="stat-card">
+                        <span class="stat-icon">📦</span>
+                        <div class="stat-info">
+                            <span class="stat-value" id="stock-total-items">0</span>
+                            <span class="stat-label">Itens em Estoque</span>
+                        </div>
+                    </div>
+                    <div class="stat-card warning">
+                        <span class="stat-icon">⚠️</span>
+                        <div class="stat-info">
+                            <span class="stat-value" id="stock-low-items">0</span>
+                            <span class="stat-label">Estoque Baixo</span>
+                        </div>
+                    </div>
+                    <div class="stat-card success">
+                        <span class="stat-icon">💰</span>
+                        <div class="stat-info">
+                            <span class="stat-value" id="stock-total-value">R$ 0,00</span>
+                            <span class="stat-label">Valor em Estoque</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="os-filters" style="margin-top: 24px;">
+                    <div class="filter-group">
+                        <span class="filter-hint">Categoria:</span>
+                        <select id="filtro-estoque-categoria" onchange="carregarEstoque()"
+                            style="background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.1); color: white; padding: 8px; border-radius: 8px;">
+                            <option value="Todos">Todas Categorias</option>
+                            <option value="Óleos/Líquidos">Óleos/Líquidos</option>
+                            <option value="Filtros">Filtros</option>
+                            <option value="Freios">Freios</option>
+                            <option value="Suspensão">Suspensão</option>
+                            <option value="Motor">Motor</option>
+                            <option value="Elétrica">Elétrica</option>
+                            <option value="Outros">Outros</option>
+                        </select>
+                    </div>
+                    <div class="search-group">
+                        <div class="search-box">
+                            <span class="search-icon">🔍</span>
+                            <input type="text" id="busca-estoque" placeholder="Buscar por nome ou referência..."
+                                onkeyup="filtrarEstoque()">
+                        </div>
+                    </div>
+                </div>
+
+                <div class="card" style="padding: 0; overflow: hidden;">
+                    <table class="estoque-table">
+                        <thead>
+                            <tr>
+                                <th>Item / Referência</th>
+                                <th>Categoria</th>
+                                <th>Quantidade</th>
+                                <th>Preço Venda</th>
+                                <th>Status</th>
+                                <th style="text-align: right;">Ações</th>
+                            </tr>
+                        </thead>
+                        <tbody id="lista-estoque-corpo">
+                            <!-- Preenchido via JS -->
+                        </tbody>
+                    </table>
+                    <div id="estoque-empty-state" class="empty-state" style="padding: 40px; display: none;">
+                        <p>Nenhum item encontrado no estoque.</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- PAGE: Orçamentos Pendentes -->
+            <div id="historico" class="page">
+                <div class="page-header">
+                    <div>
+                        <h1 class="page-title">Orçamentos Pendentes</h1>
+                        <p class="page-subtitle">Aguardando aprovação do cliente ou negociação</p>
+                    </div>
+                </div>
+                <div id="lista-orcamentos" class="historico-lista">
+                    <p class="empty-state">⏳ Carregando Orçamentos...</p>
+                </div>
+            </div>
+
+            <!-- PAGE: Ordem de Serviço -->
+            <div id="ordemServiços" class="page">
+                <div class="page-header">
+                    <div>
+                        <h1 class="page-title">Ordens de Serviço</h1>
+                        <p class="page-subtitle">Acompanhe a execução dos Serviços em tempo real</p>
+                    </div>
+                </div>
+                <div class="os-filters">
+                    <span class="filter-hint">Filtrar por Status:</span>
+                    <div class="filter-chips">
+                        <button class="filter-chip active" data-status="Todos">Todos</button>
+                        <button class="filter-chip" data-status="Em Execução">Em Execução</button>
+                        <button class="filter-chip" data-status="Aguardando Peças">Aguardando Peças</button>
+                        <button class="filter-chip" data-status="Finalizado">Pronto</button>
+                    </div>
+                </div>
+                <div id="lista-os" class="os-grid">
+                    <p class="empty-state">⏳ Carregando ordens de Serviço...</p>
+                </div>
+            </div>
+
+            <!-- PAGE: Histórico (Arquivo) -->
+            <div id="abaHistorico" class="page">
+                <div class="page-header">
+                    <div>
+                        <h1 class="page-title">Histórico de Serviços</h1>
+                        <p class="page-subtitle">Arquivo de Serviços entregues e Orçamentos recusados</p>
+                    </div>
+                </div>
+                <div class="os-filters" style="flex-wrap: wrap; gap: 16px;">
+                    <div class="filter-group">
+                        <span class="filter-hint">Filtrar por Status:</span>
+                        <div class="filter-chips">
+                            <button class="filter-chip active" data-status-hist="Todos">Todos</button>
+                            <button class="filter-chip" data-status-hist="Entregue">Finalizados</button>
+                            <button class="filter-chip" data-status-hist="Recusado">Recusados</button>
+
+                        </div>
+                    </div>
+                    
+                    <div class="filter-group">
+                        <span class="filter-hint">Mês de Referência:</span>
+                        <select id="filtro-hist-mes" class="hist-month-select" onchange="carregarHistorico()">
+                            <option value="Todos">Todos os Meses</option>
+                            <option value="01">Janeiro</option>
+                            <option value="02">Fevereiro</option>
+                            <option value="03">Março</option>
+                            <option value="04">Abril</option>
+                            <option value="05">Maio</option>
+                            <option value="06">Junho</option>
+                            <option value="07">Julho</option>
+                            <option value="08">Agosto</option>
+                            <option value="09">Setembro</option>
+                            <option value="10">Outubro</option>
+                            <option value="11">Novembro</option>
+                            <option value="12">Dezembro</option>
+                        </select>
+                    </div>
+                    <div class="search-group" style="flex-grow: 1;">
+                        <div class="search-box">
+                            <span class="search-icon">🔍</span>
+                            <input type="text" id="busca-placa-hist" placeholder="Buscar placa (ex: ABC1D23)..."
+                                maxlength="8">
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Resumo do Histórico (Contador) -->
+                <div class="hist-counter-container">
+                    <div class="hist-count-item">
+                        <span class="hist-count-value" id="hist-total-count">0</span>
+                        <span class="hist-count-label">Itens Encontrados</span>
+                    </div>
+                    <div style="width: 1px; height: 30px; background: rgba(255,255,255,0.1);"></div>
+                    <div class="hist-count-item">
+                        <span class="hist-count-value" id="hist-filtered-label">Todos</span>
+                        <span class="hist-count-label">Filtro Ativo</span>
+                    </div>
+                </div>
+                <div id="lista-historico-arquivo" class="historico-lista">
+                    <div id="lista-historico-corpo"></div>
+                </div>
+            </div>
+
+            <!-- PAGE: Notificações -->
+            <div id="notificacoes" class="page">
+                <div class="page-header">
+                    <div>
+                        <h1 class="page-title">Central de Notificações 🔔</h1>
+                        <p class="page-subtitle">Alertas inteligentes de estoque, financeiro e fidelização</p>
+                    </div>
+                </div>
+
+                <div class="notificacoes-container" id="container-notificacoes" style="padding: 20px;">
+                    <!-- Notificações serão injetadas aqui via JS -->
+                    <div style="display: flex; flex-direction: column; gap: 15px;">
+                        <p class="empty-state">Nenhuma notificação no momento.</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- PAGE: Configurações -->
+            <div id="configuracoes" class="page">
+                <div class="page-header">
+                    <div>
+                        <h1 class="page-title">Configurações da Oficina</h1>
+                        <p class="page-subtitle">Personalize as informações que aparecerão nos seus Orçamentos e
+                            PDFs
+                        </p>
+                    </div>
+                </div>
+
+                <div class="card">
+                    <div class="card-header">
+                        <span class="card-icon">🏢</span>
+                        <h2 class="card-title">Dados da Empresa</h2>
+                    </div>
+                    <form id="form-config" class="form-grid">
+                        <div class="form-group" style="grid-column: span 2;">
+                            <label for="conf-nome">Nome da Oficina</label>
+                            <input type="text" id="conf-nome" placeholder="Ex: Oficina do João">
+                        </div>
+                        <div class="form-group" style="grid-column: span 2;">
+                            <label for="conf-endereco">Endereço Completo</label>
+                            <input type="text" id="conf-endereco" placeholder="Rua Exemplo, 123">
+                        </div>
+                        <div class="form-group">
+                            <label for="conf-cidade">Cidade</label>
+                            <input type="text" id="conf-cidade" placeholder="Sua Cidade">
+                        </div>
+                        <div class="form-group">
+                            <label for="conf-estado">Estado (UF)</label>
+                            <input type="text" id="conf-estado" placeholder="SP" maxlength="2">
+                        </div>
+                        <div class="form-group">
+                            <label for="conf-telefone">Contato / WhatsApp</label>
+                            <input type="text" id="conf-telefone" placeholder="11999998888">
+                        </div>
+                        <div class="form-group">
+                            <label for="conf-documento">CNPJ / CPF</label>
+                            <input type="text" id="conf-documento" placeholder="00.000.000/0001-00">
+                        </div>
+                        <div class="form-group">
+                            <label for="conf-logo-input">Logo da Oficina</label>
+                            <input type="file" id="conf-logo-input" accept="image/*" onchange="previewLogo(event)">
+                            <small style="color: var(--text-muted);">Formatos: PNG, JPG (recomendado fundo branco ou
+                                transparente)</small>
+                        </div>
+                        <div class="logo-preview-wrapper" id="logo-preview-container"
+                            style="display:none; grid-column: span 2; margin-top: 15px; text-align: center;">
+                            <p style="font-size: 0.8em; margin-bottom: 8px; color: var(--text-muted);">Preview da
+                                Logo:
+                            </p>
+                            <img id="logo-preview-img" src="" alt="Logo Preview"
+                                style="max-height: 100px; border-radius: 8px; box-shadow: 0 4px 12px rgba(0,0,0,0.2);">
+                            <button type="button" onclick="removerLogo()" class="btn-remover"
+                                style="display: block; margin: 8px auto;">Remover logo</button>
+                        </div>
+                    </form>
+                    <div class="card-footer" style="padding-top: 20px;">
+                        <button onclick="salvarConfiguracoes()" class="btn-primary" style="width: 100%;">
+                            💾 Salvar Alterações
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Card: Segurança da Conta -->
+                <div class="card" style="margin-top: 24px;">
+                    <div class="card-header">
+                        <span class="card-icon">🔐</span>
+                        <h2 class="card-title">Segurança da Conta</h2>
+                    </div>
+                    <form id="form-alterar-senha" onsubmit="alterarSenha(event)" class="form-grid">
+                        <div class="form-group" style="grid-column: span 2;">
+                            <label for="senha-atual">Senha Atual</label>
+                            <div style="position: relative;">
+                                <input type="password" id="senha-atual" placeholder="Digite sua senha atual" autocomplete="current-password">
+                                <button type="button" onclick="toggleSenhaVisibilidade('senha-atual', this)" 
+                                    style="position: absolute; right: 12px; top: 50%; transform: translateY(-50%); background: none; border: none; cursor: pointer; color: var(--text-muted); font-size: 1.1em;">👁️</button>
+                            </div>
+                        </div>
+                        <div class="form-group">
+                            <label for="senha-nova">Nova Senha</label>
+                            <div style="position: relative;">
+                                <input type="password" id="senha-nova" placeholder="Mínimo 8 caracteres" autocomplete="new-password">
+                                <button type="button" onclick="toggleSenhaVisibilidade('senha-nova', this)"
+                                    style="position: absolute; right: 12px; top: 50%; transform: translateY(-50%); background: none; border: none; cursor: pointer; color: var(--text-muted); font-size: 1.1em;">👁️</button>
+                            </div>
+                        </div>
+                        <div class="form-group">
+                            <label for="senha-confirmar">Confirmar Nova Senha</label>
+                            <div style="position: relative;">
+                                <input type="password" id="senha-confirmar" placeholder="Repita a nova senha" autocomplete="new-password">
+                                <button type="button" onclick="toggleSenhaVisibilidade('senha-confirmar', this)"
+                                    style="position: absolute; right: 12px; top: 50%; transform: translateY(-50%); background: none; border: none; cursor: pointer; color: var(--text-muted); font-size: 1.1em;">👁️</button>
+                            </div>
+                        </div>
+                        <!-- Indicador de força da senha -->
+                        <div style="grid-column: span 2; margin-top: -8px;">
+                            <div id="forca-senha-bar" style="height: 4px; border-radius: 4px; background: rgba(255,255,255,0.08); transition: all 0.3s; display: none;">
+                                <div id="forca-senha-fill" style="height: 100%; border-radius: 4px; width: 0%; transition: all 0.3s;"></div>
+                            </div>
+                            <span id="forca-senha-label" style="font-size: 0.78em; color: var(--text-muted); margin-top: 4px; display: none;"></span>
+                        </div>
+                    </form>
+                    <div class="card-footer" style="padding-top: 20px;">
+                        <button onclick="alterarSenha(event)" class="btn-primary" style="width: 100%;">
+                            🔑 Alterar Senha
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ======= ABA FINANCEIRO ======= -->
+            <section id="financeiro" class="page">
+                <div class="page-header">
+                    <h1 class="page-title">Gestão Financeira</h1>
+                    <div class="header-actions">
+                        <button onclick="abrirModalFinanceiro('entrada')" class="btn-primary">
+                            <span>➕</span> Nova Entrada
+                        </button>
+                        <button onclick="abrirModalFinanceiro('saida')" class="btn-danger">
+                            <span>➖</span> Nova Saída
+                        </button>
+                        <button id="btn-importar-xml-nfe" type="button" class="btn-secondary">
+                            <span>📄</span> Importar XML NFe
+                        </button>
+                        <input type="file" id="input-xml-nfe" class="input-arquivo-oculto" accept=".xml">
+                    </div>
+                </div>
+
+                <!-- Painel de Resumo / Alertas -->
+                <div class="financeiro-dashboard">
+                    <div class="financeiro-card balance">
+                        <span class="card-label">Saldo Atual</span>
+                        <h2 id="fin-saldo-total" class="card-value">R$ 0,00</h2>
+                    </div>
+                    <div class="financeiro-card entries">
+                        <span class="card-label">Total Entradas</span>
+                        <h2 id="fin-total-entradas" class="card-value text-success">R$ 0,00</h2>
+                    </div>
+                    <div class="financeiro-card exits">
+                        <span class="card-label">Total Saídas</span>
+                        <h2 id="fin-total-saidas" class="card-value text-danger">R$ 0,00</h2>
+                    </div>
+
+                    <!-- Alertas de Vencimento -->
+                    <div class="financeiro-card alert-upcoming" onclick="filtrarFinanceiroStatus('pendente')">
+                        <span class="card-label text-warning">Contas a Vencer (3 dias)</span>
+                        <h2 id="fin-alerta-vencer" class="card-value text-warning">0</h2>
+                    </div>
+                    <div class="financeiro-card alert-overdue" onclick="filtrarFinanceiroStatus('atrasada')">
+                        <span class="card-label text-danger">Contas Atrasadas</span>
+                        <h2 id="fin-alerta-atrasada" class="card-value text-danger">0</h2>
+                    </div>
+                </div>
+
+                <!-- Filtros -->
+                <div class="financeiro-filters card">
+                    <div class="filter-group">
+                        <label>Mês de Referência</label>
+                        <select id="filtro-financeiro-mes" onchange="renderizarFinanceiro()">
+                            <!-- Opções geradas via JS -->
+                        </select>
+                    </div>
+                    <div class="filter-group">
+                        <label>Status</label>
+                        <div class="filter-chips">
+                            <button class="filter-chip active" data-status="todos"
+                                onclick="setFiltroFinStatus('todos')">Todos</button>
+                            <button class="filter-chip" data-status="paga"
+                                onclick="setFiltroFinStatus('paga')">Pagas</button>
+                            <button class="filter-chip" data-status="pendente"
+                                onclick="setFiltroFinStatus('pendente')">Pendentes</button>
+                            <button class="filter-chip" data-status="atrasada"
+                                onclick="setFiltroFinStatus('atrasada')">Atrasadas</button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Tabela de Lançamentos -->
+                <div class="card overflow-x">
+                    <table class="financeiro-table">
+                        <thead>
+                            <tr>
+                                <th>Data</th>
+                                <th>Descrição/Fornecedor</th>
+                                <th>Categoria</th>
+                                <th>Tipo</th>
+                                <th>Vencimento</th>
+                                <th>Status</th>
+                                <th>Valor</th>
+                                <th style="text-align: right;">Ações</th>
+                            </tr>
+                        </thead>
+                        <tbody id="lista-financeiro-corpo">
+                            <!-- Injetado via JS -->
+                        </tbody>
+                    </table>
+                    <div id="financeiro-empty-state" class="empty-state" style="display: none;">
+                        <p>Nenhum lançamento encontrado para este período.</p>
+                    </div>
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <!-- Menu de Navegação Mobile (Flutuante) -->
+    <div id="mobile-nav-panel" class="mobile-nav-panel">
+        <div class="mobile-nav-header">
+            <h3>Navegação</h3>
+            <button onclick="toggleMobileNav()" class="btn-close-mobile-nav">×</button>
+        </div>
+        <div class="mobile-nav-content">
+            <button class="mobile-nav-btn" data-tab="novo-orcamento" onclick="resetarModoCriacao(); toggleMobileNav();"
+                style="background: rgba(249, 115, 22, 0.1); border-color: var(--accent); color: var(--accent); font-weight: 700;">
+                <span class="nav-icon">➕</span> <span class="nav-label">Novo Orçamento</span>
+            </button>
+            <button class="mobile-nav-btn active" data-tab="dashboard" onclick="mobileSwitchTab('dashboard')">
+                <span class="nav-icon">📊</span> <span class="nav-label">Dashboard</span>
+            </button>
+            <button class="mobile-nav-btn" data-tab="orcamento" onclick="mobileSwitchTab('orcamento')">
+                <span class="nav-icon">📝</span> <span class="nav-label">Criar Orçamento</span>
+            </button>
+            <button class="mobile-nav-btn" data-tab="historico" onclick="mobileSwitchTab('historico')">
+                <span class="nav-icon">📋</span> <span class="nav-label">Orçamentos</span>
+            </button>
+            <button class="mobile-nav-btn" data-tab="ordemServiços" onclick="mobileSwitchTab('ordemServiços')">
+                <span class="nav-icon">🚗</span> <span class="nav-label">Ordem Serviço</span>
+            </button>
+            <button class="mobile-nav-btn" data-tab="notificacoes" onclick="mobileSwitchTab('notificacoes')">
+                <span class="nav-icon">🔔</span> <span class="nav-label">Notificações</span>
+            </button>
+            <button class="mobile-nav-btn" data-tab="abaHistorico" onclick="mobileSwitchTab('abaHistorico')">
+                <span class="nav-icon">🗄️</span> <span class="nav-label">Histórico</span>
+            </button>
+            <button class="mobile-nav-btn" data-tab="estoque" onclick="mobileSwitchTab('estoque')">
+                <span class="nav-icon">📦</span> <span class="nav-label">Estoque</span>
+            </button>
+            <button class="mobile-nav-btn" data-tab="financeiro" onclick="mobileSwitchTab('financeiro')">
+                <span class="nav-icon">💰</span> <span class="nav-label">Financeiro</span>
+            </button>
+            <button class="mobile-nav-btn" data-tab="configuracoes" onclick="mobileSwitchTab('configuracoes')">
+                <span class="nav-icon">⚙️</span> <span class="nav-label">Configurações</span>
+            </button>
+            <button class="mobile-nav-btn" id="mobile-admin-btn" style="display: none; color: #fbbf24;" onclick="abrirAdminModal(); toggleMobileNav();">
+                <span class="nav-icon">👑</span> <span class="nav-label">Painel Admin</span>
+            </button>
+            <button type="button" class="btn-instalar-app mobile-nav-btn" onclick="instalarApp(); toggleMobileNav();" style="display: none;">
+                <span class="nav-icon">📲</span> <span class="nav-label">Instalar aplicativo</span>
+            </button>
+            <hr style="border: 0; border-top: 1px solid rgba(255,255,255,0.1); margin: 15px 0;">
+            <button class="mobile-nav-btn logout" onclick="logout(); toggleMobileNav();">
+                <span class="nav-icon">🚪</span> <span class="nav-label">Sair do Sistema</span>
+            </button>
+        </div>
+    </div>
+
+    <!-- Botão FAB de Navegação (Apenas Mobile) -->
+    <button id="btn-mobile-nav-toggle" class="btn-mobile-nav-toggle" onclick="toggleMobileNav()"
+        aria-label="Menu de Navegação">
+        ☰
+    </button>
+
+    <!-- Overlay Mobile -->
+    <div id="mobile-nav-overlay" class="mobile-nav-overlay" onclick="toggleMobileNav()"></div>
+    <!-- Botão Flutuante do Carrinho -->
+    <div class="fab-container">
+        <button id="btn-carrinho-flutuante" onclick="toggleCarrinho()" aria-label="Abrir Carrinho">
+            🛒
+            <span id="carrinho-count" class="carrinho-float-badge">0</span>
+        </button>
+    </div>
+
+    <!-- Overlay -->
+    <div id="carrinho-overlay" onclick="fecharCarrinho()"></div>
+
+    <!-- Painel deslizante do carrinho -->
+    <div id="carrinho-painel">
+        <div class="carrinho-painel-header">
+            <div class="cart-header-info">
+                <h3>🛒 Carrinho</h3>
+                <span class="cart-item-count" id="cart-item-count">0 Serviços</span>
+            </div>
+            <button onclick="fecharCarrinho()" class="btn-fechar-carrinho">×</button>
+        </div>
+        <div id="carrinho-lista" class="carrinho-painel-lista">
+            <p class="carrinho-vazio">Nenhum Serviço adicionado ainda.</p>
+        </div>
+        <div class="carrinho-painel-footer">
+            <div class="carrinho-total">
+                <span>Total do Orçamento</span>
+                <span id="valor-total" class="total-value">R$ 0,00</span>
+            </div>
+            <button onclick="criarOrcamento()" class="btn-gerar">
+                📄 Gerar Orçamento
+            </button>
+        </div>
+    </div>
+
+    <script defer src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <script>
+        // Compatibilidade necessária para o plugin autotable v3 com jsPDF v2 UMD
+        // (roda no DOMContentLoaded porque o jsPDF agora carrega com defer)
+        window.addEventListener('DOMContentLoaded', () => {
+            if (window.jspdf) window.jsPDF = window.jspdf.jsPDF;
+        });
+    </script>
+    <script defer src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.5.25/jspdf.plugin.autotable.min.js"></script>
+    <!-- MODAL PAINEL ADMIN 👑 — Central de Gestão de Clientes -->
+    <div id="admin-modal" class="modal-overlay" style="display: none;">
+        <div class="modal-content admin-central-modal">
+            <!-- Header Premium -->
+            <div class="admin-central-header">
+                <div class="admin-header-top">
+                    <div>
+                        <h2 class="admin-central-title">👑 Central de Gestão de Clientes</h2>
+                        <p class="admin-central-subtitle">Gerencie assinaturas, crie contas e monitore seus clientes V8PRO</p>
+                    </div>
+                    <button class="close-modal" onclick="fecharAdminModal()">✕</button>
+                </div>
+
+                <!-- KPI Cards -->
+                <div class="admin-kpi-grid">
+                    <div class="admin-kpi-card">
+                        <span class="admin-kpi-icon">👥</span>
+                        <div class="admin-kpi-data">
+                            <span class="admin-kpi-value" id="admin-total-users">0</span>
+                            <span class="admin-kpi-label">Total Clientes</span>
+                        </div>
+                    </div>
+                    <div class="admin-kpi-card kpi-active">
+                        <span class="admin-kpi-icon">✅</span>
+                        <div class="admin-kpi-data">
+                            <span class="admin-kpi-value" id="admin-active-users">0</span>
+                            <span class="admin-kpi-label">Ativos</span>
+                        </div>
+                    </div>
+                    <div class="admin-kpi-card kpi-blocked">
+                        <span class="admin-kpi-icon">🚫</span>
+                        <div class="admin-kpi-data">
+                            <span class="admin-kpi-value" id="admin-blocked-users">0</span>
+                            <span class="admin-kpi-label">Bloqueados</span>
+                        </div>
+                    </div>
+                    <div class="admin-kpi-card kpi-expired">
+                        <span class="admin-kpi-icon">⏰</span>
+                        <div class="admin-kpi-data">
+                            <span class="admin-kpi-value" id="admin-expired-users">0</span>
+                            <span class="admin-kpi-label">Expirados</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Seção: Criar Novo Cliente -->
+            <div class="admin-section">
+                <button type="button" class="admin-section-toggle" onclick="toggleAdminCreateForm()">
+                    <span>➕ Criar Novo Cliente</span>
+                    <span id="admin-create-arrow" class="admin-toggle-arrow">▼</span>
+                </button>
+                <div id="admin-create-form-container" class="admin-create-form" style="display: none;">
+                    <form id="form-admin-criar-cliente" onsubmit="criarNovoCliente(event)">
+                        <div class="admin-form-grid">
+                            <div class="form-group">
+                                <label for="admin-novo-email">📧 E-mail do Cliente *</label>
+                                <input type="email" id="admin-novo-email" placeholder="cliente@email.com" required>
+                            </div>
+                            <div class="form-group">
+                                <label for="admin-novo-senha">🔑 Senha Provisória *</label>
+                                <div style="display: flex; gap: 8px; align-items: center;">
+                                    <input type="text" id="admin-novo-senha" placeholder="Senha temporária (mín. 6 chars)" required minlength="6" style="flex: 1;">
+                                    <button type="button" onclick="gerarSenhaProvisoria()" class="btn-gerar-senha" title="Gerar senha aleatória">🎲</button>
+                                </div>
+                                <small style="color: var(--text-muted); font-size: 0.75em;">O cliente será obrigado a trocar no 1º login</small>
+                            </div>
+                            <div class="form-group" style="grid-column: span 2;">
+                                <label for="admin-novo-oficina">🏢 Nome da Oficina (opcional)</label>
+                                <input type="text" id="admin-novo-oficina" placeholder="Ex: Auto Center do João">
+                            </div>
+                        </div>
+                        <button type="submit" class="btn-admin-criar" id="btn-admin-criar-submit">
+                            🚀 Criar Conta e Ativar Assinatura (30 dias)
+                        </button>
+                    </form>
+                    <!-- Acesso criado: mostra a senha para o admin anotar/enviar -->
+                    <div id="admin-credenciais-criadas" class="admin-credenciais-box" style="display: none;">
+                        <h4>✅ Conta criada! Anote o acesso do cliente:</h4>
+                        <p><strong>E-mail:</strong> <span id="admin-cred-email"></span></p>
+                        <p><strong>Senha provisória:</strong> <span id="admin-cred-senha"></span>
+                            <button type="button" class="btn-copiar-senha" onclick="copiarSenhaCriada()">📋 Copiar senha</button>
+                        </p>
+                        <p id="admin-cred-aviso" class="admin-cred-aviso"></p>
+                        <button type="button" class="btn-secondary" onclick="fecharCredenciaisCriadas()">Entendi, já anotei</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Barra de Busca -->
+            <div class="admin-search-bar">
+                <span class="admin-search-icon">🔍</span>
+                <input type="text" id="admin-busca-cliente" placeholder="Buscar por e-mail ou nome da oficina..." oninput="filtrarClientesAdmin()">
+            </div>
+
+            <!-- Tabela de Clientes -->
+            <div class="admin-table-container">
+                <table class="admin-table">
+                    <thead>
+                        <tr>
+                            <th>Cliente / Oficina</th>
+                            <th>Status</th>
+                            <th>Dias Restantes</th>
+                            <th>Criação</th>
+                            <th style="text-align: right;">Ações</th>
+                        </tr>
+                    </thead>
+                    <tbody id="admin-users-list">
+                        <!-- Gerado dinamicamente -->
+                    </tbody>
+                </table>
+                <div id="admin-empty" class="admin-empty-state" style="display: none;">
+                    <span>📭</span>
+                    <p>Nenhum cliente encontrado</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- SCRIPTS -->
+    <script src="script.js?v=29"></script>
+    <!-- MODAL: Estoque -->
+    <div id="modal-estoque" class="modal-overlay" style="display: none;">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2 class="modal-title" id="modal-estoque-titulo">📦 Novo Item no Estoque</h2>
+                <button class="close-modal" onclick="fecharModalEstoque()">✕</button>
+            </div>
+            <form id="form-estoque" onsubmit="salvarItemEstoque(event)">
+                <input type="hidden" id="estoque-id">
+                <div class="form-grid">
+                    <div class="form-group" style="grid-column: span 2;">
+                        <label for="est-nome">Nome da Peça/Material *</label>
+                        <input type="text" id="est-nome" placeholder="Ex: Óleo 5W30 Sintético" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="est-referencia">Referência / Código</label>
+                        <input type="text" id="est-referencia" placeholder="Ex: OC-90">
+                    </div>
+                    <div class="form-group">
+                        <label for="est-categoria">Categoria</label>
+                        <select id="est-categoria">
+                            <option value="Óleos/Líquidos">Óleos/Líquidos</option>
+                            <option value="Filtros">Filtros</option>
+                            <option value="Freios">Freios</option>
+                            <option value="Suspensão">Suspensão</option>
+                            <option value="Motor">Motor</option>
+                            <option value="Elétrica">Elétrica</option>
+                            <option value="Outros">Outros</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label for="est-quantidade">Quantidade em Estoque</label>
+                        <input type="number" id="est-quantidade" value="0" step="0.1" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="est-minima">Estoque Mínimo (Alerta)</label>
+                        <input type="number" id="est-minima" value="5" step="0.1">
+                    </div>
+                    <div class="form-group">
+                        <label for="est-custo">Preço de Custo (R$)</label>
+                        <input type="number" id="est-custo" value="0.00" step="0.01">
+                    </div>
+                    <div class="form-group">
+                        <label for="est-venda">Preço de Venda (R$)</label>
+                        <input type="number" id="est-venda" value="0.00" step="0.01" required>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn-secondary" onclick="fecharModalEstoque()">Cancelar</button>
+                    <button type="submit" class="btn-primary">Salvar Produto</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- MODAL: Financeiro (Manual) -->
+    <div id="modal-financeiro" class="modal-overlay" style="display: none;">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2 class="modal-title" id="modal-financeiro-titulo">💰 Novo Lançamento</h2>
+                <button class="close-modal" onclick="fecharModalFinanceiro()">✕</button>
+            </div>
+            <form id="form-financeiro" onsubmit="salvarLancamentoFinanceiro(event)">
+                <input type="hidden" id="fin-id">
+                <input type="hidden" id="fin-tipo">
+                <div class="form-grid">
+                    <div class="form-group" style="grid-column: span 2;">
+                        <label for="fin-descricao">Descrição / Fornecedor *</label>
+                        <input type="text" id="fin-descricao" placeholder="Ex: Pagamento Fornecedor X" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="fin-valor">Valor (R$) *</label>
+                        <input type="number" id="fin-valor" step="0.01" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="fin-categoria">Categoria</label>
+                        <select id="fin-categoria">
+                            <option value="Fornecedores">Fornecedores</option>
+                            <option value="Água/Luz/Tel">Água/Luz/Tel</option>
+                            <option value="Aluguel">Aluguel</option>
+                            <option value="Ferramentas">Ferramentas</option>
+                            <option value="Peças">Peças</option>
+                            <option value="Serviços">Serviços</option>
+                            <option value="Outros">Outros</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label for="fin-data">Data do Lançamento</label>
+                        <input type="date" id="fin-data" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="fin-vencimento">Data de Vencimento</label>
+                        <input type="date" id="fin-vencimento">
+                    </div>
+                    <div class="form-group" style="grid-column: span 2;">
+                        <label for="fin-status">Status do Pagamento</label>
+                        <select id="fin-status">
+                            <option value="pendente">Pendente / A pagar</option>
+                            <option value="paga">Pago / Recebido</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn-secondary" onclick="fecharModalFinanceiro()">Cancelar</button>
+                    <button type="submit" class="btn-primary">Confirmar Lançamento</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- MODAL: Pagamento na Entrega da OS -->
+    <div id="modal-pagamento-os" class="modal-overlay" style="display: none;">
+        <div class="modal-content" style="max-width: 500px;">
+            <div class="modal-header">
+                <h2 class="modal-title">💰 Recebimento e Entrega</h2>
+                <button class="close-modal"
+                    onclick="document.getElementById('modal-pagamento-os').style.display='none'">✕</button>
+            </div>
+            <div class="modal-body" style="padding: 24px;">
+                <div
+                    style="background: rgba(249,115,22,0.05); padding: 15px; border-radius: 12px; margin-bottom: 20px; border: 1px dashed var(--accent);">
+                    <div style="display: flex; justify-content: space-between; margin-bottom: 5px;">
+                        <span style="font-size: 0.8em; color: var(--text-muted); text-transform: uppercase;">Ordem de
+                            Serviço</span>
+                        <strong id="pg-os-numero" style="color: var(--accent);">#000</strong>
+                    </div>
+                    <div style="display: flex; justify-content: space-between; align-items: center;">
+                        <span style="font-size: 0.8em; color: var(--text-muted); text-transform: uppercase;">Total a
+                            Receber</span>
+                        <span id="pg-os-valor"
+                            style="font-size: 1.6em; font-weight: 800; color: var(--text-primary);">R$ 0,00</span>
+                    </div>
+                </div>
+
+                <div class="form-group" style="margin-bottom: 20px;">
+                    <label>Forma de Pagamento</label>
+                    <select id="pg-metodo" onchange="toggleParcelasOS()">
+                        <option value="Pix">Pix</option>
+                        <option value="Dinheiro">Dinheiro</option>
+                        <option value="Cartão de Débito">Cartão de Débito</option>
+                        <option value="Cartão de Crédito">Cartão de Crédito</option>
+                    </select>
+                </div>
+
+                <div id="pg-parcelas-container" class="form-group" style="display: none; margin-bottom: 20px;">
+                    <label>Quantidade de Parcelas</label>
+                    <select id="pg-parcelas">
+                        <option value="1">1x (À vista)</option>
+                        <option value="2">2x</option>
+                        <option value="3">3x</option>
+                        <option value="4">4x</option>
+                        <option value="5">5x</option>
+                        <option value="6">6x</option>
+                        <option value="7">7x</option>
+                        <option value="8">8x</option>
+                        <option value="9">9x</option>
+                        <option value="10">10x</option>
+                        <option value="11">11x</option>
+                        <option value="12">12x</option>
+                    </select>
+                </div>
+
+                <p style="font-size: 0.8em; color: var(--text-muted); text-align: center; margin-top: 10px;">
+                    Ao confirmar, a OS será movida para o Histórico e uma entrada será registrada no seu Financeiro.
+                </p>
+            </div>
+            <div class="modal-footer">
+                <input type="hidden" id="pg-os-id">
+                <button type="button" class="btn-secondary"
+                    onclick="document.getElementById('modal-pagamento-os').style.display='none'">Cancelar</button>
+                <button type="button" class="btn-primary" onclick="processarPagamentoEntrega()">Confirmar e
+                    Entregar</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL: Confirmação XML NFe -->
+    <div id="modal-xml-confirmacao" class="modal-overlay" style="display: none;">
+        <div class="modal-content" style="max-width: 800px;">
+            <div class="modal-header">
+                <h2 class="modal-title">📑 Confirmar Importação de Nota Fiscal</h2>
+                <button class="close-modal"
+                    onclick="document.getElementById('modal-xml-confirmacao').style.display='none'">✕</button>
+            </div>
+            <div id="xml-content-preview" style="padding: 20px;">
+                <!-- Preenchido via JS -->
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn-secondary"
+                    onclick="document.getElementById('modal-xml-confirmacao').style.display='none'">Cancelar</button>
+                <button type="button" class="btn-primary" onclick="confirmarImportacaoXML()">Importar e Salvar</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL: Carregamento IA (Scanner de Mercado) -->
+    <div id="modal-ia-loading" class="modal-overlay" style="display: none; z-index: 10001;">
+        <div class="modal-content modal-mini" style="text-align: center; padding: 40px 20px; background: rgba(15, 15, 20, 0.95); border: 1px solid var(--accent);">
+            <div class="ia-scanner-container">
+                <div class="ia-scanner-pulse"></div>
+                <div class="ia-scanner-icon">🤖</div>
+            </div>
+            <h2 style="color: var(--text-primary); margin-top: 25px; font-size: 1.4em;">Scanner de Mercado IA</h2>
+            <p id="ia-loading-text" style="color: var(--text-secondary); font-size: 0.9em; margin-top: 10px;">Analisando tendências regionais...</p>
+            <div class="ia-progress-bar">
+                <div class="ia-progress-fill"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL: Aprendizado Inteligente (Nova Marca/Modelo) -->
+    <div id="modal-aprendizado" class="modal-overlay" style="display: none;">
+        <div class="modal-content modal-mini">
+            <div class="modal-header">
+                <h2 class="modal-title" id="aprendizado-titulo">✨ Cadastrar Novo</h2>
+                <button class="close-modal" onclick="fecharModalAprendizado()">✕</button>
+            </div>
+            <div class="modal-body" style="padding: 20px;">
+                <p id="aprendizado-instrucao" style="margin-bottom: 15px; color: var(--text-secondary);"></p>
+                <div class="form-group">
+                    <input type="text" id="aprendizado-input" class="plate-input" 
+                        placeholder="Digite aqui..." style="width: 100%; text-transform: capitalize;">
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn-secondary" onclick="fecharModalAprendizado()">Cancelar</button>
+                <button type="button" class="btn-primary" onclick="confirmarAprendizado()">Confirmar e Salvar</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL: Fidelização / Próxima Troca de Óleo -->
+    <div id="modal-fidelizacao" class="modal-overlay" style="display: none;">
+        <div class="modal-content" style="max-width: 450px;">
+            <div class="modal-header">
+                <div>
+                    <h2 class="modal-title">📉 Programar Próxima Revisão</h2>
+                    <p class="modal-subtitle">Garantia e Fidelização do Cliente</p>
+                </div>
+                <button class="close-modal" onclick="document.getElementById('modal-fidelizacao').style.display='none'">✕</button>
+            </div>
+            <div class="modal-body" style="padding: 24px;">
+                <div class="form-group" style="margin-bottom: 20px;">
+                    <label>KM Atual do Veículo</label>
+                    <input type="number" id="fid-km-atual" placeholder="Ex: 85000" class="flex-input">
+                </div>
+                <div class="form-group">
+                    <label>Data Prevista para Próxima Troca</label>
+                    <input type="date" id="fid-proxima-data" class="flex-input">
+                </div>
+                <p style="font-size: 0.8em; color: var(--text-muted); margin-top: 15px; background: rgba(249,115,22,0.05); padding: 10px; border-radius: 8px; border: 1px dashed var(--accent);">
+                    ⚙️ <b>Dica V8PRO:</b> Programar o retorno aumenta em 40% a chance do cliente voltar na sua oficina.
+                </p>
+            </div>
+            <div class="modal-footer">
+                <input type="hidden" id="fid-orcamento-id">
+                <button type="button" class="btn-secondary" onclick="document.getElementById('modal-fidelizacao').style.display='none'">Pular</button>
+                <button type="button" class="btn-primary" onclick="salvarDadosFidelizacao()">💾 Salvar e Finalizar</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL: IA Precificação (Slider e Média) -->
+    <div id="modal-ia-precos" class="modal-overlay" style="display: none;">
+        <div class="modal-content" style="max-width: 450px;">
+            <div class="modal-header">
+                <div>
+                    <h2 class="modal-title">🤖 IA de Precificação</h2>
+                    <p class="modal-subtitle" id="ia-subtitulo">Varragem de Mercado V8PRO</p>
+                </div>
+                <button class="close-modal" onclick="fecharModalIAPrecos()">✕</button>
+            </div>
+            <div class="modal-body" style="padding: 24px;">
+                <div style="text-align: center; margin-bottom: 20px;">
+                    <span class="ia-final-label" id="ia-nome-item">Pesquisando...</span>
+                    <div class="ia-media-valor" id="ia-valor-media">R$ 0,00</div>
+                    <div id="ia-origem-badge" style="display: inline-block; margin-top: -10px; margin-bottom: 10px; font-size: 0.6em; padding: 3px 10px; border-radius: 20px; font-weight: 800; text-transform: uppercase; background: rgba(255,255,255,0.05); color: var(--text-secondary);">Analisando...</div>
+                    
+                    <div id="ia-divisor-container" style="margin: 15px 0; padding: 12px; background: rgba(255,255,255,0.03); border-radius: 12px; border: 1px solid rgba(255,255,255,0.05);">
+                        <span style="display: block; font-size: 0.65em; text-transform: uppercase; color: var(--text-muted); margin-bottom: 8px; font-weight: 700;">Fracionar Preço (Unidade)</span>
+                        <div style="display: flex; gap: 6px; justify-content: center;">
+                            <button type="button" class="btn-divisor-ia active" data-div="1" onclick="ajustarDivisorIA(1, this)">x1</button>
+                            <button type="button" class="btn-divisor-ia" data-div="2" onclick="ajustarDivisorIA(2, this)">x2 (Par)</button>
+                            <button type="button" class="btn-divisor-ia" data-div="4" onclick="ajustarDivisorIA(4, this)">x4 (Jogo)</button>
+                            <button type="button" class="btn-divisor-ia" data-div="8" onclick="ajustarDivisorIA(8, this)">x8 (Kit)</button>
+                        </div>
+                        <input type="hidden" id="ia-divisor-atual" value="1">
+                    </div>
+
+                    <div style="display: flex; justify-content: center; gap: 10px; margin-bottom: 10px;">
+                        <span class="badge-fonte" style="background: rgba(16, 185, 129, 0.1); border-color: rgba(16, 185, 129, 0.2); color: #10b981;">
+                            📉 Mín: R$ <span id="ia-valor-min">0,00</span>
+                        </span>
+                        <span class="badge-fonte" style="background: rgba(239, 68, 68, 0.1); border-color: rgba(239, 68, 68, 0.2); color: #ef4444;">
+                            📈 Máx: R$ <span id="ia-valor-max">0,00</span>
+                        </span>
+                    </div>
+
+                    <span class="badge-fonte" id="ia-count-fontes">Baseado em 0 fontes reais</span>
+                    <div id="ia-tag-confianca" style="display: inline-block; font-size: 0.7em; padding: 2px 8px; border-radius: 4px; margin-top: 5px; font-weight: 700; text-transform: uppercase;">Confiança: Alta</div>
+
+                    <!-- Lista de Auditoria de Anúncios (Individual) -->
+                    <div id="ia-ads-list" style="margin-top: 15px; text-align: left; background: rgba(0,0,0,0.15); padding: 10px; border-radius: 8px; font-size: 0.75em; max-height: 120px; overflow-y: auto; border: 1px solid rgba(255,255,255,0.05); display: none;">
+                        <div style="color: var(--text-muted); font-weight: 700; margin-bottom: 5px; text-transform: uppercase; font-size: 0.8em; border-bottom: 1px solid rgba(255,255,255,0.05); padding-bottom: 4px;">Auditoria de Anúncios:</div>
+                        <div id="ia-ads-content"></div>
+                    </div>
+                </div>
+
+                <div class="ia-slider-container">
+                    <div class="ia-info-row">
+                        <span>Ajuste de Margem</span>
+                        <b id="ia-slider-percent">+0%</b>
+                    </div>
+                    <input type="range" id="ia-slider" class="ia-slider" min="-50" max="100" value="0" oninput="atualizarPreviewIAPreco()">
+                    <div class="ia-info-row" style="font-size: 0.7em;">
+                        <span>-50% (Custo)</span>
+                        <span>+100% (Premium)</span>
+                    </div>
+                </div>
+
+                <div class="ia-final-box">
+                    <span class="ia-final-label">PREÇO SUGERIDO PARA CLIENTE</span>
+                    <div class="ia-final-price" id="ia-valor-sugerido">R$ 0,00</div>
+                </div>
+
+                <div class="ia-fallback-group">
+                    <div class="ia-info-row">
+                        <span>⚠️ Margem de Segurança (Fallback)</span>
+                        <input type="number" id="ia-fallback-perc" placeholder="0" style="width: 60px; padding: 4px; font-size: 0.8em; text-align: center;"> %
+                    </div>
+                    <p style="font-size: 0.65em; color: var(--text-muted); margin-top: 5px;">
+                        Usado automaticamente se a IA não encontrar preços no Google/Mercado Livre.
+                    </p>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <input type="hidden" id="ia-item-idx">
+                <input type="hidden" id="ia-is-bulk" value="false">
+                <button type="button" class="btn-secondary" onclick="fecharModalIAPrecos()">Cancelar</button>
+                <button type="button" class="btn-primary" onclick="confirmarIAPreco()">✅ Aplicar Preço</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL 1: HUB COMPARATIVO -->
+    <div id="modal-comparativo-hub" class="modal-overlay" style="display: none;">
+        <div class="modal-content glass-effect" style="max-width: 800px; width: 95%;">
+            <div class="modal-header">
+                <div>
+                    <h2 class="modal-title">📊 Mapa Comparativo de Preços</h2>
+                    <p class="modal-subtitle" id="comparativo-hub-subtitle">Compare orçamentos de fornecedores locais</p>
+                </div>
+                <button class="close-modal" onclick="fecharModalComparativoHub()">✕</button>
+            </div>
+            <div class="modal-body" style="padding: 24px;">
+                <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; margin-bottom: 30px;" id="comparativo-cards-container">
+                    <!-- Cards dos Fornecedores (JS Injetado via classes para melhor controle, mas com base HTML) -->
+                    <div class="forn-card dash-card-animate hover-lift" id="card-forn-0" onclick="abrirModalFornecedorInput(0)" style="cursor: pointer; padding: 20px; border-radius: 12px; background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.1); text-align: center;">
+                        <div style="font-size: 2.5em; margin-bottom: 10px;">🏢</div>
+                        <h3 id="nome-card-forn-0" style="margin-bottom: 10px; color: var(--text-primary);">Fornecedor A</h3>
+                        <span id="status-forn-0" style="font-size: 0.8em; padding: 4px 10px; border-radius: 20px; background: rgba(255,255,255,0.1); color: var(--text-secondary);">Pendente</span>
+                    </div>
+                    <div class="forn-card dash-card-animate hover-lift" id="card-forn-1" onclick="abrirModalFornecedorInput(1)" style="cursor: pointer; padding: 20px; border-radius: 12px; background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.1); text-align: center;">
+                        <div style="font-size: 2.5em; margin-bottom: 10px;">🏢</div>
+                        <h3 id="nome-card-forn-1" style="margin-bottom: 10px; color: var(--text-primary);">Fornecedor B</h3>
+                        <span id="status-forn-1" style="font-size: 0.8em; padding: 4px 10px; border-radius: 20px; background: rgba(255,255,255,0.1); color: var(--text-secondary);">Pendente</span>
+                    </div>
+                    <div class="forn-card dash-card-animate hover-lift" id="card-forn-2" onclick="abrirModalFornecedorInput(2)" style="cursor: pointer; padding: 20px; border-radius: 12px; background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.1); text-align: center;">
+                        <div style="font-size: 2.5em; margin-bottom: 10px;">🏢</div>
+                        <h3 id="nome-card-forn-2" style="margin-bottom: 10px; color: var(--text-primary);">Fornecedor C</h3>
+                        <span id="status-forn-2" style="font-size: 0.8em; padding: 4px 10px; border-radius: 20px; background: rgba(255,255,255,0.1); color: var(--text-secondary);">Pendente</span>
+                    </div>
+                </div>
+                <div style="text-align: center;">
+                    <button class="btn-primary" onclick="abrirModalComparativoMatriz()" style="padding: 15px 30px; font-size: 1.1em; background: var(--accent-grad); box-shadow: 0 4px 15px rgba(249, 115, 22, 0.4);">⚖️ Comparar Preços e Escolher</button>
+                </div>
+            </div>
+            <input type="hidden" id="comparativo-os-id">
+        </div>
+    </div>
+
+    <!-- MODAL 2: INPUT FORNECEDOR -->
+    <div id="modal-comparativo-input" class="modal-overlay" style="display: none; z-index: 10002;">
+        <div class="modal-content glass-effect" style="max-width: 1000px; width: 95%; height: 85vh; display: flex; flex-direction: column;">
+            <div class="modal-header">
+                <div>
+                    <h2 class="modal-title" id="input-forn-title">Preencher Fornecedor</h2>
+                    <p class="modal-subtitle">Insira o orçamento recebido para este fornecedor</p>
+                </div>
+                <button class="close-modal" onclick="fecharModalFornecedorInput()">✕</button>
+            </div>
+            
+            <div class="modal-body" style="padding: 20px; flex: 1; display: grid; grid-template-columns: 1fr 1.2fr; gap: 20px; overflow: hidden;">
+                <!-- Coluna Esquerda: IA e Input -->
+                <div style="display: flex; flex-direction: column; gap: 15px; border-right: 1px solid rgba(255,255,255,0.1); padding-right: 20px; overflow-y: auto;">
+                    <div class="form-group">
+                        <label>Nome do Fornecedor</label>
+                        <input type="text" id="input-forn-nome" placeholder="Ex: MercadoCar" class="glass-input">
+                    </div>
+                    
+                    <div class="ia-assist-box" style="flex: 1; display: flex; flex-direction: column; padding: 20px; background: rgba(99,102,241,0.05); border: 1px dashed var(--primary); border-radius: 12px; position: relative;">
+                        <h3 style="margin-bottom: 10px; font-size: 0.9em; color: var(--primary);">🪄 IA Leitora de Orçamentos (OCR)</h3>
+                        <p style="font-size: 0.8em; color: var(--text-muted); margin-bottom: 15px;">Cole o texto do WhatsApp ou anexe a foto do orçamento.</p>
+                        
+                        <div id="ocr-loader" style="display: none; position: absolute; top: 0; left: 0; right: 0; bottom: 0; background: rgba(15,23,34,0.8); backdrop-filter: blur(4px); border-radius: 12px; z-index: 10; flex-direction: column; align-items: center; justify-content: center;">
+                            <div class="loader-spinner" style="border: 3px solid rgba(255,255,255,0.1); border-top: 3px solid var(--primary); border-radius: 50%; width: 30px; height: 30px; animation: spin 1s linear infinite;"></div>
+                            <p style="margin-top: 10px; font-size: 0.85em; color: white;">Processando IA...</p>
+                        </div>
+
+                        <textarea id="paste-area-ia" placeholder="Cole o texto ou a imagem aqui (Ctrl+V)..." style="flex: 1; min-height: 120px; background: rgba(0,0,0,0.3); border: 1px solid rgba(255,255,255,0.1); border-radius: 8px; padding: 10px; color: white; font-size: 0.85em; resize: none; margin-bottom: 10px;"></textarea>
+                        
+                        <div style="display: flex; gap: 10px; align-items: center; margin-bottom: 15px;">
+                            <label for="image-upload-ia" class="btn-secondary" style="flex: 1; cursor: pointer; text-align: center; padding: 12px; font-size: 0.85em; border: 1px dashed var(--primary); background: rgba(99,102,241,0.05); border-radius: 8px;">
+                                📷 Anexar Foto
+                                <input type="file" id="image-upload-ia" accept="image/*" style="display: none;" onchange="processarFotoFornecedor(this)">
+                            </label>
+                        </div>
+                        <img id="ocr-preview" style="display: none; max-width: 100%; max-height: 150px; border-radius: 8px; border: 1px solid rgba(255,255,255,0.1); object-fit: contain; margin-bottom: 15px;">
+                        
+                        <button onclick="importarPrecosIAAtual(event)" class="btn-primary" style="width: 100%;">🪄 Extrair Preços</button>
+                    </div>
+                </div>
+
+                <!-- Coluna Direita: Carrinho/Tabela -->
+                <div style="display: flex; flex-direction: column; overflow-y: auto;">
+                    <h3 style="font-size: 1.1em; margin-bottom: 15px; color: var(--text-primary);">Valores do Fornecedor</h3>
+                    <div class="table-responsive" style="border-radius: 8px; border: 1px solid rgba(255,255,255,0.1); flex: 1;">
+                        <table style="width: 100%; border-collapse: collapse; color: white;">
+                            <thead>
+                                <tr style="background: rgba(255,255,255,0.05);">
+                                    <th style="padding: 12px; text-align: left; border-bottom: 1px solid rgba(255,255,255,0.1);">Peça</th>
+                                    <th style="padding: 12px; text-align: center; border-bottom: 1px solid rgba(255,255,255,0.1); width: 60px;">Qtd</th>
+                                    <th style="padding: 12px; text-align: right; border-bottom: 1px solid rgba(255,255,255,0.1); width: 120px;">Preço Un.</th>
+                                </tr>
+                            </thead>
+                            <tbody id="corpo-tabela-fornecedor-input">
+                                <!-- Injetado via JS -->
+                            </tbody>
+                            <tfoot>
+                                <tr style="background: rgba(255,255,255,0.05); font-weight: 800;">
+                                    <td colspan="2" style="padding: 15px; text-align: right;">TOTAL NESTE FORNECEDOR:</td>
+                                    <td id="total-fornecedor-input" style="padding: 15px; text-align: right; color: var(--accent);">R$ 0,00</td>
+                                </tr>
+                            </tfoot>
+                        </table>
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <input type="hidden" id="input-forn-idx">
+                <button type="button" class="btn-secondary" onclick="fecharModalFornecedorInput()">Cancelar</button>
+                <button type="button" class="btn-primary" onclick="salvarFornecedorInput()" style="background: var(--success);">💾 Salvar Preços</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL 3: MATRIZ DE DECISÃO -->
+    <div id="modal-comparativo-matriz" class="modal-overlay" style="display: none; z-index: 10003;">
+        <div class="modal-content glass-effect" style="max-width: 1100px; width: 98%; height: 90vh; display: flex; flex-direction: column;">
+            <div class="modal-header">
+                <div>
+                    <h2 class="modal-title">🛒 Carrinho de Compras Inteligente</h2>
+                    <p class="modal-subtitle">Selecione (clique na bolinha) de qual fornecedor você comprará cada peça.</p>
+                </div>
+                <button class="close-modal" onclick="fecharModalComparativoMatriz()">✕</button>
+            </div>
+            
+            <div class="modal-body" style="padding: 20px; flex: 1; overflow-y: auto;">
+                <div class="table-responsive" style="border-radius: 12px; border: 1px solid rgba(255,255,255,0.1); background: rgba(0,0,0,0.2);">
+                    <table class="comparativo-table" style="width: 100%; border-collapse: collapse; color: white;">
+                        <thead>
+                            <tr style="background: rgba(255,255,255,0.05);">
+                                <th style="padding: 15px; text-align: left; border-bottom: 1px solid rgba(255,255,255,0.1);">Peça / Serviço</th>
+                                <th style="padding: 15px; text-align: center; border-bottom: 1px solid rgba(255,255,255,0.1);">Qtd</th>
+                                <th id="th-matriz-forn-0" style="padding: 15px; text-align: center; border-bottom: 1px solid rgba(255,255,255,0.1);">Forn. A</th>
+                                <th id="th-matriz-forn-1" style="padding: 15px; text-align: center; border-bottom: 1px solid rgba(255,255,255,0.1);">Forn. B</th>
+                                <th id="th-matriz-forn-2" style="padding: 15px; text-align: center; border-bottom: 1px solid rgba(255,255,255,0.1);">Forn. C</th>
+                                <th style="padding: 15px; text-align: right; border-bottom: 1px solid rgba(255,255,255,0.1); background: rgba(16,185,129,0.05);">Subtotal Selecionado</th>
+                            </tr>
+                        </thead>
+                        <tbody id="corpo-tabela-matriz">
+                            <!-- Injetado via JS -->
+                        </tbody>
+                        <tfoot>
+                            <tr style="background: rgba(255,255,255,0.05); font-weight: 800;">
+                                <td colspan="5" style="padding: 15px; text-align: right;">CUSTO TOTAL DAS PEÇAS SELECIONADAS:</td>
+                                <td id="total-matriz-selecionado" style="padding: 15px; text-align: right; color: var(--success); font-size: 1.2em;">R$ 0,00</td>
+                            </tr>
+                        </tfoot>
+                    </table>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn-secondary" onclick="fecharModalComparativoMatriz()">Voltar</button>
+                <button type="button" class="btn-primary" onclick="finalizarPedidoPecas()" style="background: var(--success); font-weight: bold; font-size: 1.1em; padding: 12px 25px;">✅ Finalizar Pedido de Peças</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL: GESTÃO DE PEÇAS OS -->
+    <div id="modal-pecas-os" class="modal-overlay" style="display: none;">
+        <div class="modal-content glass-effect" style="max-width: 550px;">
+            <div class="modal-header">
+                <div>
+                    <h2 class="modal-title">🛠️ Gestão de Peças</h2>
+                    <p class="modal-subtitle" id="pecas-os-subtitle">Acompanhamento de reposição para OS</p>
+                </div>
+                <button class="close-modal" onclick="fecharModalPecasOS()">✕</button>
+            </div>
+            <div class="modal-body" style="padding: 20px;">
+                <div id="lista-pecas-os-container" style="display: flex; flex-direction: column; gap: 12px;">
+                    <!-- Itens carregados via JS -->
+                    <p class="empty-state">Carregando peças...</p>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <input type="hidden" id="pecas-os-id">
+                <button type="button" class="btn-secondary" onclick="fecharModalPecasOS()">Fechar</button>
+                <button type="button" class="btn-primary" onclick="salvarStatusPecasOS()">✅ Salvar Progresso</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="toast-container" class="toast-container"></div>
+    <!-- MODAL: ASSISTENTE DE REGISTRO MANUAL (ESTILO FOTO 2) -->
+    <div id="modal-veiculo-manual" class="modal-overlay" style="display: none;">
+        <div class="modal-content glass-effect" style="max-width: 800px; width: 90%;">
+            <div class="modal-header">
+                <div style="display: flex; align-items: center; gap: 12px;">
+                    <span style="font-size: 1.5em; background: var(--accent-grad); -webkit-background-clip: text; -webkit-text-fill-color: transparent;">➕</span>
+                    <h2 class="modal-title">Registrar Veículo Manualmente</h2>
+                </div>
+                <button type="button" class="close-modal" onclick="fecharModalVeiculoManual()">&times;</button>
+            </div>
+            
+            <div style="padding: 0 25px;">
+                <div style="background: rgba(249, 115, 22, 0.05); border: 1px solid rgba(249, 115, 22, 0.1); padding: 12px 20px; border-radius: 8px; margin-bottom: 20px; display: flex; align-items: center; gap: 10px;">
+                    <span style="font-size: 1.2em;">💡</span>
+                    <p style="font-size: 0.85em; color: var(--text-secondary); margin: 0;"><b>Dica:</b> Quando a placa não for encontrada, preencha os dados abaixo para cadastrá-la no banco local.</p>
+                </div>
+            </div>
+
+            <form onsubmit="salvarVeiculoManual(event)" style="padding: 0 25px 25px 25px;">
+                <div class="form-grid" style="grid-template-columns: 1fr 1fr; gap: 20px;">
+                    <div class="form-group">
+                        <label>PLACA</label>
+                        <input type="text" id="man-placa" required placeholder="EX: ABC1234" style="text-transform: uppercase; background: rgba(0,0,0,0.2);">
+                    </div>
+                    <div class="form-group">
+                        <label>MONTADORA</label>
+                        <select id="man-marca" required onchange="atualizarModelosManual(this.value)">
+                            <option value="">Selecione a marca...</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>MODELO</label>
+                        <select id="man-modelo" required onchange="atualizarMotoresManual(this.value)">
+                            <option value="">Selecione a marca primeiro...</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>ANO</label>
+                        <select id="man-ano" required>
+                            <option value="">Selecione...</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>MOTORIZAÇÃO</label>
+                        <select id="man-motor">
+                            <option value="">Selecione o motor...</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>COR (OPCIONAL)</label>
+                        <input type="text" id="man-cor" placeholder="Ex: Preto Metálico" style="background: rgba(0,0,0,0.2);">
+                    </div>
+                </div>
+                <div style="margin-top: 30px;">
+                    <button type="submit" class="btn-primary" style="padding: 12px 25px; display: flex; align-items: center; gap: 10px; font-weight: 700;">
+                        <span>💾</span> Registrar Veículo
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- PWA Service Worker Registration -->
+    <script>
+      if ('serviceWorker' in navigator) {
+        window.addEventListener('load', () => {
+          navigator.serviceWorker.register('/sw.js')
+            .then(reg => console.log('PWA Service Worker Registrado!', reg))
+            .catch(err => console.error('Erro ao registrar Service Worker', err));
+        });
+      }
+    </script>
+    <!-- MODAL: PROMPT CUSTOMIZADO (SUBSTITUI O PROMPT NATIVO DO BROWSER) -->
+    <div id="modal-prompt" class="prompt-overlay">
+        <div class="modal-content glass-effect" style="max-width: 400px; border: 1px solid rgba(249, 115, 22, 0.3);">
+            <div class="modal-header">
+                <h2 class="modal-title" id="prompt-titulo">Digite o valor</h2>
+                <button type="button" class="close-modal" onclick="fecharPromptModal(null)">&times;</button>
+            </div>
+            <div class="modal-body" style="padding: 20px;">
+                <div class="form-group">
+                    <label id="prompt-label" style="font-size: 0.85em; color: var(--text-secondary); margin-bottom: 8px; display: block;">Valor:</label>
+                    <input type="text" id="prompt-input" style="background: rgba(0,0,0,0.3); width: 100%; padding: 12px; border-radius: 8px; border: 1px solid rgba(255,255,255,0.1); color: white; font-size: 1em;">
+                </div>
+            </div>
+            <div class="modal-footer" style="gap: 10px; padding: 15px 20px;">
+                <button type="button" class="btn-secondary" onclick="fecharPromptModal(null)" style="padding: 8px 15px; font-size: 0.9em;">Cancelar</button>
+                <button type="button" class="btn-primary" onclick="confirmarPromptModal()" style="padding: 8px 20px; font-size: 0.9em; font-weight: 700;">Confirmar</button>
+            </div>
+        </div>
+    </div>
+    <!-- MODAL SELEÇÃO DE ESTOQUE (INTELIGENTE) -->
+    <div id="modal-selecao-estoque" class="modal-overlay" style="display: none;">
+        <div class="modal-content modal-stock-select" style="max-width: 500px;">
+            <div class="modal-header">
+                <h2 id="stock-select-title">📦 Item em Estoque</h2>
+                <button onclick="fecharModalSelecaoEstoque()" class="btn-close">&times;</button>
+            </div>
+            <div class="modal-body">
+                <p id="stock-select-instruction" style="color: var(--text-muted); margin-bottom: 20px;">
+                    Identificamos que você possui este item em estoque. Escolha qual deseja utilizar:
+                </p>
+                <div id="stock-select-list" class="stock-options-list">
+                    <!-- Opções de estoque renderizadas aqui -->
+                </div>
+                
+                <div style="margin-top: 25px; padding-top: 15px; border-top: 1px solid rgba(255,255,255,0.05);">
+                    <button onclick="prosseguirSemEstoque()" class="btn-secondary" style="width: 100%;">
+                        Ignorar estoque e adicionar item avulso
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+    <!-- MODAL: INSTALAR APLICATIVO (PWA) -->
+    <div id="modal-instalar-app" class="modal-overlay" style="display: none;">
+        <div class="modal-content" style="max-width: 440px;">
+            <div class="modal-header">
+                <h2>📲 Instalar o V8PRO</h2>
+                <button onclick="fecharModalInstalarApp()" class="btn-close">&times;</button>
+            </div>
+            <div class="modal-body" style="padding: 20px; line-height: 1.6;">
+                <div id="instalar-app-ios" style="display: none;">
+                    <p><strong>No iPhone, é assim:</strong></p>
+                    <p>1️⃣ Toque no botão <strong>Compartilhar</strong> (o quadrado com a seta ↑) na barra do Safari.</p>
+                    <p>2️⃣ Role para baixo e toque em <strong>“Adicionar à Tela de Início”</strong>.</p>
+                    <p>3️⃣ Toque em <strong>Adicionar</strong>. Pronto: o ícone do V8PRO aparece na sua tela inicial e abre em tela cheia, como aplicativo.</p>
+                </div>
+                <div id="instalar-app-android">
+                    <p><strong>Para instalar o aplicativo:</strong></p>
+                    <p>Toque no botão abaixo. O V8PRO vai para a tela inicial do celular e abre em tela cheia, sem a barra do navegador.</p>
+                    <button type="button" class="btn-primary btn-block" onclick="confirmarInstalarApp()" style="min-height: 48px;">📲 Instalar agora</button>
+                </div>
+                <p style="color: var(--text-muted); font-size: 0.85em; margin-top: 15px;">Se o botão não aparecer, abra o menu do navegador (⋮) e toque em “Instalar app” ou “Adicionar à tela inicial”.</p>
+            </div>
+        </div>
+    </div>
+    <!-- MODAL: CARREGAMENTO IA EM MASSA -->
+    <div id="modal-ia-loading" class="modal-v8pro" style="display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.85); z-index: 30000; align-items: center; justify-content: center;">
+        <div class="modal-content-v8pro" style="max-width: 400px; text-align: center; padding: 40px; border: 1px solid var(--accent);">
+            <div class="ia-loader" style="width: 60px; height: 60px; border: 4px solid rgba(124, 58, 237, 0.1); border-top: 4px solid var(--accent); border-radius: 50%; animation: spin 1s linear infinite; margin: 0 auto 20px;"></div>
+            <h2 style="color: white; margin-bottom: 10px;">V8PRO em Ação</h2>
+            <p id="ia-loading-text" style="color: var(--text-secondary); font-size: 0.9em;">Varrendo o mercado para você...</p>
+        </div>
+    </div>
+
+    <!-- MODAL: REVISÃO GLOBAL IA (CÉREBRO COLETIVO) -->
+    <div id="modal-ia-revisao-global" class="modal-v8pro" style="display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.9); z-index: 20000; align-items: center; justify-content: center;">
+        <div class="modal-content-v8pro" style="max-width: 900px; width: 95%; border: 1px solid rgba(124, 58, 237, 0.3); padding: 0; overflow: hidden; background: #0a0a0a; border-radius: 12px; box-shadow: 0 20px 50px rgba(0,0,0,0.5);">
+            <div style="background: linear-gradient(135deg, #1e1b4b 0%, #000 100%); padding: 25px; border-bottom: 1px solid rgba(255,255,255,0.05); display: flex; justify-content: space-between; align-items: center;">
+                <div>
+                    <h2 style="color: white; margin: 0; display: flex; align-items: center; gap: 10px;">
+                        <span style="color: var(--accent);">🌐</span> Revisão Global Inteligente
+                    </h2>
+                    <p style="color: var(--text-muted); margin: 5px 0 0; font-size: 0.85em;">
+                        Veículo: <span id="ia-global-veiculo-nome" style="color: var(--accent); font-weight: 700;">---</span>
+                    </p>
+                </div>
+                <button type="button" onclick="document.getElementById('modal-ia-revisao-global').style.display='none'" style="background: none; border: none; color: var(--text-muted); font-size: 1.5em; cursor: pointer;">&times;</button>
+            </div>
+
+            <div style="padding: 20px; max-height: 500px; overflow-y: auto;">
+                <table style="width: 100%; border-collapse: collapse;">
+                    <thead>
+                        <tr style="border-bottom: 1px solid rgba(255,255,255,0.05); text-align: left;">
+                            <th style="padding: 12px; color: var(--text-muted); font-size: 0.75em; text-transform: uppercase;">Peça / Serviço</th>
+                            <th style="padding: 12px; color: var(--text-muted); font-size: 0.75em; text-transform: uppercase; text-align: center;">Média IA</th>
+                            <th style="padding: 12px; color: var(--text-muted); font-size: 0.75em; text-transform: uppercase; text-align: center;">Divisor</th>
+                            <th style="padding: 12px; color: var(--text-muted); font-size: 0.75em; text-transform: uppercase; text-align: right;">Unitário</th>
+                            <th style="padding: 12px; color: var(--text-muted); font-size: 0.75em; text-transform: uppercase; text-align: center;">Status</th>
+                        </tr>
+                    </thead>
+                    <tbody id="ia-global-tbody">
+                        <!-- Itens via JS -->
+                    </tbody>
+                </table>
+            </div>
+
+            <div style="background: rgba(255,255,255,0.02); padding: 20px; border-top: 1px solid rgba(255,255,255,0.05); display: flex; justify-content: space-between; align-items: center;">
+                <div style="text-align: left;">
+                    <div style="color: var(--text-muted); font-size: 0.8em;">Previsão Total IA</div>
+                    <div id="ia-global-total" style="color: var(--accent); font-size: 1.8em; font-weight: 800;">R$ 0,00</div>
+                </div>
+                <div style="display: flex; gap: 10px;">
+                    <button type="button" onclick="document.getElementById('modal-ia-revisao-global').style.display='none'" class="btn-cancelar" style="background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.1); color: white; padding: 12px 25px; border-radius: 8px; font-weight: 600;">Descartar</button>
+                    <button type="button" onclick="aplicarRevisaoGlobalIA()" class="btn-v8pro" style="background: var(--accent); color: white; border: none; padding: 12px 35px; border-radius: 8px; font-weight: 700; box-shadow: 0 4px 15px rgba(124, 58, 237, 0.3);">Aplicar ao Carrinho</button>
+                </div>
+            </div>
+        </div>
+    </div>
+    <style>
+    @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+    .ia-item-info-btn {
+        display: inline-flex;
+        width: 16px;
+        height: 16px;
+        background: var(--accent);
+        color: white;
+        border-radius: 50%;
+        font-size: 10px;
+        align-items: center;
+        justify-content: center;
+        cursor: help;
+        margin-left: 5px;
+        position: relative;
+    }
+    .ia-item-info-btn:hover::after {
+        content: attr(data-ads);
+        position: absolute;
+        bottom: 25px;
+        left: 50%;
+        transform: translateX(-50%);
+        background: #111;
+        border: 1px solid var(--accent);
+        padding: 10px;
+        border-radius: 8px;
+        width: 250px;
+        white-space: pre-wrap;
+        z-index: 1000;
+        box-shadow: 0 5px 15px rgba(0,0,0,0.5);
+        color: var(--text-secondary);
+        font-weight: normal;
+        font-size: 11px;
+        text-align: left;
+    }
+    .ia-revisao-row:hover { background: rgba(255,255,255,0.02); }
+    </style>
+</body>
+
+</html>

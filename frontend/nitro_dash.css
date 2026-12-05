@@ -1,0 +1,194 @@
+
+/* =============================================
+   V8PRO NITRO-ELITE DASHBOARD
+   Design by Antigravity (IA Elite)
+   ============================================= */
+
+#dashboard {
+    padding: 30px;
+    background: radial-gradient(circle at top right, rgba(249, 115, 22, 0.05), transparent 400px),
+                radial-gradient(circle at bottom left, rgba(16, 185, 129, 0.03), transparent 400px);
+}
+
+.dash-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-end;
+    margin-bottom: 40px;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+    padding-bottom: 25px;
+}
+
+#dash-saudacao {
+    font-size: 2.8em;
+    font-weight: 900;
+    letter-spacing: -2px;
+    background: linear-gradient(to right, #fff, #94a3b8);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    margin-bottom: 5px;
+}
+
+.dash-clock-live {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 1.8em;
+    font-weight: 700;
+    color: var(--accent);
+    text-shadow: 0 0 20px rgba(249, 115, 22, 0.3);
+}
+
+/* HOT NUMBERS - REVOLUTION */
+.dash-hot-numbers {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+    gap: 24px;
+    margin-bottom: 40px;
+}
+
+.hot-card {
+    background: rgba(15, 23, 42, 0.6);
+    backdrop-filter: blur(20px);
+    border: 1px solid rgba(255, 255, 255, 0.05);
+    padding: 24px;
+    border-radius: 24px;
+    display: flex;
+    align-items: center;
+    gap: 20px;
+    transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+    position: relative;
+    overflow: hidden;
+}
+
+.hot-card::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; width: 100%; height: 100%;
+    background: linear-gradient(45deg, transparent, rgba(255,255,255,0.03), transparent);
+    transform: translateX(-100%);
+    transition: 0.6s;
+}
+
+.hot-card:hover {
+    transform: translateY(-10px) scale(1.02);
+    border-color: rgba(249, 115, 22, 0.3);
+    box-shadow: 0 20px 40px rgba(0,0,0,0.4), 0 0 20px rgba(249, 115, 22, 0.1);
+}
+
+.hot-card:hover::before {
+    transform: translateX(100%);
+}
+
+.hot-icon {
+    width: 60px;
+    height: 60px;
+    background: rgba(255, 255, 255, 0.03);
+    border-radius: 18px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 24px;
+    border: 1px solid rgba(255, 255, 255, 0.05);
+}
+
+.hot-value {
+    display: block;
+    font-size: 1.8em;
+    font-weight: 800;
+    color: #fff;
+    letter-spacing: -1px;
+}
+
+/* PIPELINE KANBAN - SUPERIOR AO CLAUDE */
+.dash-pipeline {
+    background: rgba(255, 255, 255, 0.02);
+    padding: 30px;
+    border-radius: 30px;
+    border: 1px solid rgba(255, 255, 255, 0.03);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 40px;
+}
+
+.pipeline-stage {
+    flex: 1;
+    text-align: center;
+    padding: 20px;
+    border-radius: 20px;
+    transition: 0.3s;
+    cursor: pointer;
+}
+
+.pipeline-stage:hover {
+    background: rgba(255, 255, 255, 0.03);
+}
+
+.pipeline-count {
+    font-size: 2.5em;
+    font-weight: 900;
+    margin-bottom: 5px;
+    line-height: 1;
+}
+
+.stage-pending .pipeline-count { color: #f59e0b; text-shadow: 0 0 20px rgba(245, 158, 11, 0.3); }
+.stage-execution .pipeline-count { color: #38bdf8; text-shadow: 0 0 20px rgba(56, 189, 248, 0.3); }
+.stage-waiting .pipeline-count { color: #ef4444; text-shadow: 0 0 20px rgba(239, 68, 68, 0.3); }
+.stage-done .pipeline-count { color: #10b981; text-shadow: 0 0 20px rgba(16, 185, 129, 0.3); }
+
+.pipeline-bar {
+    height: 6px;
+    background: rgba(255, 255, 255, 0.05);
+    border-radius: 10px;
+    margin-top: 15px;
+    overflow: hidden;
+}
+
+.pipeline-fill {
+    height: 100%;
+    width: 0%;
+    transition: width 1.5s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+/* CARDS DE GRID */
+.dash-card {
+    background: rgba(15, 23, 42, 0.4);
+    border: 1px solid rgba(255, 255, 255, 0.05);
+    border-radius: 28px;
+    padding: 30px;
+    height: 100%;
+}
+
+.dash-card-header h3 {
+    font-size: 1.1em;
+    font-weight: 700;
+    color: var(--text-secondary);
+    text-transform: uppercase;
+    letter-spacing: 1px;
+}
+
+.dash-veiculos-lista, .dash-alertas-lista, .dash-atividade-lista, .dash-top-lista {
+    margin-top: 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+/* Efeito de Vidro no Hover do Menu Sidebar */
+.nav-btn:hover {
+    background: rgba(249, 115, 22, 0.1);
+    color: var(--accent);
+    transform: translateX(5px);
+}
+
+/* CORES ESPECIFICAS PARA HOT CARDS (NITRO COLORS) */
+.hot-revenue:hover { background: rgba(249, 115, 22, 0.08); border-color: rgba(249, 115, 22, 0.5); box-shadow: 0 20px 40px rgba(0,0,0,0.4), 0 0 25px rgba(249, 115, 22, 0.25); }
+.hot-revenue .hot-icon { color: #f97316; background: rgba(249, 115, 22, 0.1); }
+
+.hot-today:hover { background: rgba(59, 130, 246, 0.08); border-color: rgba(59, 130, 246, 0.5); box-shadow: 0 20px 40px rgba(0,0,0,0.4), 0 0 25px rgba(59, 130, 246, 0.25); }
+.hot-today .hot-icon { color: #3b82f6; background: rgba(59, 130, 246, 0.1); }
+
+.hot-ticket:hover { background: rgba(168, 85, 247, 0.08); border-color: rgba(168, 85, 247, 0.5); box-shadow: 0 20px 40px rgba(0,0,0,0.4), 0 0 25px rgba(168, 85, 247, 0.25); }
+.hot-ticket .hot-icon { color: #a855f7; background: rgba(168, 85, 247, 0.1); }
+
+.hot-conversion:hover { background: rgba(34, 197, 94, 0.08); border-color: rgba(34, 197, 94, 0.5); box-shadow: 0 20px 40px rgba(0,0,0,0.4), 0 0 25px rgba(34, 197, 94, 0.25); }
+.hot-conversion .hot-icon { color: #22c55e; background: rgba(34, 197, 94, 0.1); }
