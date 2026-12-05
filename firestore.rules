@@ -1,0 +1,73 @@
+rules_version = '2';
+
+// Regras do Firestore do V8PRO — Fase 2 (sem Cloud Function).
+//
+// COMO APLICAR (não use `firebase deploy --only firestore:rules` —
+// ele mira o banco padrão e pede billing):
+//   1. Abra o Console do Firebase > projeto orcamentooficina-dc826
+//      > Firestore Database.
+//   2. No seletor de database (topo da página), escolha o database
+//      `orcamentooficina` (NÃO o `(default)`).
+//   3. Abra a aba "Regras".
+//   4. Apague o conteúdo atual e cole TODO o conteúdo deste arquivo.
+//   5. Clique em "Publicar".
+//
+// O QUE CADA REGRA FAZ:
+// - tenants/{email}/... : só o próprio usuário (e-mail igual ao do
+//   login) lê e escreve os dados da própria oficina.
+// - users/{email} : o próprio usuário OU o admin
+//   (tecsanderson42@gmail.com) lê e escreve qualquer documento —
+//   é assim que o painel admin ativa/bloqueia/renova clientes.
+// - v8_precos_comunitarios_TESTE : qualquer usuário logado lê e
+//   escreve (cache comunitário de preços, usado pela IA de preços).
+// - v8_precos_comunitarios : leitura para logados, escrita negada
+//   (coleção oficial, sem escrita pelo cliente).
+// - veiculos_compartilhados/{placa} : base compartilhada de placas
+//   (rede V8PRO). Qualquer usuário logado lê; qualquer usuário
+//   logado cria/atualiza (só dados do veículo — marca, modelo, ano,
+//   cor, cidade, UF — nunca dados do cliente); ninguém apaga.
+//   Assim, a 1ª consulta de uma placa gasta 1 crédito na API e as
+//   próximas, de qualquer oficina, vêm daqui sem custo.
+// - Todo o resto: negado por padrão.
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Cada oficina só acessa os próprios dados (isolamento por e-mail).
+    match /tenants/{email}/{document=**} {
+      allow read, write: if request.auth != null
+        && request.auth.token.email.lower() == email;
+    }
+
+    // Documento de status/assinatura: o próprio usuário ou o admin.
+    match /users/{email} {
+      allow read, write: if request.auth != null
+        && (request.auth.token.email.lower() == email
+            || request.auth.token.email.lower() == 'tecsanderson42@gmail.com');
+    }
+
+    // Preços comunitários (TESTE): leitura e escrita para autenticados.
+    match /v8_precos_comunitarios_TESTE/{doc} {
+      allow read, write: if request.auth != null;
+    }
+
+    // Preços comunitários (oficial): leitura para autenticados,
+    // escrita negada (nunca direto do cliente).
+    match /v8_precos_comunitarios/{doc} {
+      allow read: if request.auth != null;
+      allow write: if false;
+    }
+
+    // Base compartilhada de placas (rede V8PRO): leitura e
+    // criação/atualização para autenticados; apagar, nunca.
+    match /veiculos_compartilhados/{placa} {
+      allow read: if request.auth != null;
+      allow create, update: if request.auth != null;
+      allow delete: if false;
+    }
+
+    // Qualquer outra coleção: negado por padrão.
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

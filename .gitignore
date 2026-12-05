@@ -1,0 +1,38 @@
+# Dependências (nunca commitar — recriadas com npm install)
+node_modules/
+
+# Segredos — NUNCA subir para o GitHub
+.env
+.env.*
+serviceAccountKey.json
+*-service-account*.json
+*.pem
+*.key
+
+# Firebase local
+.firebase/
+firebase-debug.log
+firebase-debug.*.log
+
+# Bancos locais / dados de teste (o banco oficial é o Firestore)
+*.db
+*.db-*
+*.sqlite
+*.sqlite3
+backend/data/
+
+# Build / temporários
+dist/
+build/
+*.log
+*.tmp
+*.temp
+*.swp
+*.bak
+.DS_Store
+.vscode/
+.idea/
+
+# Artefatos gerados
+*.pdf
+.backup_vault/
